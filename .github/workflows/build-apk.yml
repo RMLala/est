@@ -25,10 +25,10 @@ jobs:
           html = Path("standalone_app.html").read_text(encoding="utf-8")
           if "<!DOCTYPE html>" not in html[:100].upper():
               raise SystemExit("Standalone HTML must declare a document type")
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.I | re.S)
+          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.I | re.S)
           if not scripts:
               raise SystemExit("No inline application script found")
-          Path("/tmp/standalone-inline.js").write_text("\\n".join(scripts), encoding="utf-8")
+          Path("/tmp/standalone-inline.js").write_text("\n".join(scripts), encoding="utf-8")
           print(f"HTML size: {len(html)} chars; inline scripts: {len(scripts)}")
           PY
           node --check /tmp/standalone-inline.js
