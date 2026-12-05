@@ -1,55 +1,74 @@
-name: Build Android APK
+name: HTML + Android API29 Release
 
 on:
   push:
-    branches: [ "**" ]
+    branches: ["**"]
   pull_request:
-    branches: [ "**" ]
+    branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  build:
-    name: Build Debug APK
+  html:
+    name: Validate and publish standalone HTML
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-          cache: 'gradle'
-
-      - name: Restore Debug Keystore
+      - uses: actions/checkout@v4
+      - name: Check standalone HTML source
         run: |
-          if [ -f "debug.keystore.base64" ]; then
-            echo "Restoring debug.keystore from base64..."
-            base64 -d debug.keystore.base64 > debug.keystore
-          else
-            echo "debug.keystore.base64 not found, generating a new debug keystore..."
-            keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Build Debug APK with Gradle
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
-
-      - name: Upload APK as Artifact
-        uses: actions/upload-artifact@v4
+          test -s standalone_app.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("standalone_app.html").read_text(encoding="utf-8")
+          if "<!DOCTYPE html>" not in html[:100].upper():
+              raise SystemExit("Standalone HTML must declare a document type")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.I | re.S)
+          if not scripts:
+              raise SystemExit("No inline application script found")
+          Path("/tmp/standalone-inline.js").write_text("\\n".join(scripts), encoding="utf-8")
+          print(f"HTML size: {len(html)} chars; inline scripts: {len(scripts)}")
+          PY
+          node --check /tmp/standalone-inline.js
+      - uses: actions/upload-artifact@v4
         with:
-          name: ecole-du-saint-esprit-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          retention-days: 14
+          name: ecole-saint-esprit-html-standalone
+          path: standalone_app.html
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Create GitHub Release (Optional for Tags)
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+  android-api29-release:
+    name: Build signed Android API29 Release
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
-          files: app/build/outputs/apk/debug/*.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          distribution: temurin
+          java-version: "21"
+      - name: Verify release signing secrets
+        shell: bash
+        run: |
+          for key in KEYSTORE_BASE64 KEY_ALIAS KEYSTORE_PASSWORD KEY_PASSWORD; do
+            if [ -z "${!key}" ]; then
+              echo "::error::Required organization signing secret missing: $key"
+              exit 1
+            fi
+          done
+      - name: Build API29 Release
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleApi29Release :app:testApi29ReleaseUnitTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ecole-saint-esprit-android-api29-release
+          path: app/build/outputs/apk/api29/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
