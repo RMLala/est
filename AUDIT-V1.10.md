@@ -11,9 +11,9 @@ Base auditée : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 - Le dépôt contient une application Android Kotlin/Jetpack Compose avec Room, écrans Bible, notes de sermon, journal de prière, bibliothèque théologique, assistant Gemini, recherche, plans de lecture, déclarations de foi et profil/synchronisation.
 - La configuration Android indiquait `versionName=1.0`, `versionCode=1`, `minSdk=24`.
 - Le workflow existant ne construisait qu'un APK Debug ; aucun APK Release API29 signé n'était produit.
-- Le HTML actuel conserve une navigation et une section Bible multi-versions, ainsi que les clés locales `es_sermons`, `es_journal`, `es_prayers`, `es_custom_plans`, `es_completed_days` et `es_teaching_media`.
+- Le HTML actuel conserve une navigation et une section Bible multi-versions. Il ne contient pas de section dédiée au lexique Strong ni de section autonome « Prédication » ; les données locales utilisent les clés `es_sermons`, `es_journal`, `es_prayers`, `es_custom_plans`, `es_completed_days` et `es_teaching_media`.
 - Le HTML expose une sauvegarde JSON, mais le contrôle de restauration/import n'a pas été identifié lors de cette première lecture.
-- La recherche de code GitHub pour les termes `1.10`, `import Word` et `docx` n'a pas retrouvé de source V1.10 ni d'import Word dans le dépôt.
+- La recherche de code GitHub pour les termes `1.10`, `import Word` et `docx` n'a pas retrouvé de source V1.10 ni d'import Word dans le dépôt. L'écran Android Bibliothèque ouvre des documents PDF/EPUB ; aucun parcours DOCX n'a été trouvé.
 
 ## 2. Exigences utilisateur déjà établies à préserver
 
@@ -32,7 +32,7 @@ Base auditée : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 | Bloquant intégrité | `AppDatabase.kt` utilise `fallbackToDestructiveMigration()`. | Une évolution de schéma non migrée peut supprimer les données Room locales. Prévoir migrations explicites et sauvegarde avant évolution. |
 | Bloquant sincérité synchronisation | `MainViewModel.triggerAutoSync()` met le profil à « synchronisé » sans transfert réseau constaté. | Le statut cloud/Google ne doit pas être simulé ; implémenter le vrai flux ou afficher clairement « local uniquement ». |
 | Fonctionnel | Le HTML de GitHub contient toujours la Bible, contrairement à la demande de retrait. | Aligner la version HTML sur le cahier des charges avant d'annoncer V1.10. |
-| Fonctionnel | Aucune fonction d'import Word n'a été trouvée dans le code HTML actuel. | Développer l'extraction DOCX, aperçu, validation et mapping Bibliothèque/Prédication. |
+| Fonctionnel | Aucun import Word/DOCX n'a été trouvé dans le HTML ou l'écran Android Bibliothèque ; aucun onglet autonome « Prédication » ni lexique Strong n'existe dans le HTML actuel. | Ajouter les modules manquants, extraire le contenu DOCX, afficher un aperçu, puis mapper vers Bibliothèque/Prédication ; intégrer le lexique Strong sans inventer de données bibliques. |
 | Livraison | Le workflow initial ne génère pas de Release API29 signé. | Ajouter une chaîne de build Release API29 avec secrets de signature côté GitHub. |
 
 ## 4. Portée de ce premier lot technique
