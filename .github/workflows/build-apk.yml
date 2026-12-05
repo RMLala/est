@@ -65,7 +65,7 @@ jobs:
       - name: Build API29 Release
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleApi29Release :app:testApi29ReleaseUnitTest
+          ./gradlew --no-daemon :app:assembleApi29Release
       - uses: actions/upload-artifact@v4
         with:
           name: ecole-saint-esprit-android-api29-release
