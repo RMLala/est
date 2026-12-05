@@ -23,7 +23,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("standalone_app.html").read_text(encoding="utf-8")
-          if "<!DOCTYPE html>" not in html[:100].upper():
+          if "<!DOCTYPE HTML>" not in html[:100].upper():
               raise SystemExit("Standalone HTML must declare a document type")
           scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.I | re.S)
           if not scripts:
