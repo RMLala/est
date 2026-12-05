@@ -2,7 +2,7 @@ name: HTML + Android API29 Release
 
 on:
   push:
-    branches: ["**"]
+    branches: ["dev/ecole-saint-esprit-v1.10-20261205", "main"]
   pull_request:
     branches: [main]
   workflow_dispatch:
