@@ -40,19 +40,20 @@ Base de travail : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 
 ## 3. Limites fonctionnelles à ne pas masquer
 
-- Le lexique Strong est vide tant que l’utilisateur n’a pas importé son fichier de données ; cela évite de redistribuer une base non vérifiée ou soumise à licence.
+- Le lexique Strong HTML est vide tant que l’utilisateur n’a pas importé son fichier de données ; l’application Android conserve son dictionnaire intégré existant. Cela évite de redistribuer une base externe non vérifiée ou soumise à licence.
 - Le lecteur EPUB intégré n’est pas encore opérationnel ; l’application ne doit pas prétendre avoir importé le contenu d’un EPUB lorsqu’elle ne sait pas l’extraire.
+- L’enregistrement audio HTML utilise encore des URL Blob qui ne sont pas persistantes après fermeture ; une migration vers IndexedDB est recommandée.
 - L’import DOCX HTML charge Mammoth.js depuis un CDN au premier usage ; sans connexion initiale, l’import DOCX ne peut pas démarrer. Les données déjà enregistrées restent locales.
-- L’IA connectée est volontairement désactivée côté client jusqu’au déploiement d’un backend sécurisé.
-- La synchronisation Cloud réelle n’est pas disponible ; l’application affiche désormais cet état honnêtement.
-- Le contenu extrait d’un document Word est proposé à l’utilisateur, mais la qualité des champs structurés doit être contrôlée avant validation.
+- L’IA connectée est volontairement désactivée côté client jusqu’au déploiement d’un backend sécurisé. Aucun endpoint IA ni schéma de jeton AppForge n’a été fourni/validé dans cette branche.
+- La synchronisation Cloud réelle n’est pas disponible ; l’application affiche désormais cet état honnêtement. L’intégration licence/jeton/Cloud AppForge V3 n’est pas encore réalisée : les routes sont connues, mais le contrat des corps de requête/réponse et le déploiement Worker doivent être vérifiés avant d’écrire le client.
+- Le contenu extrait d’un document Word est proposé à l’utilisateur, mais la qualité des champs structurés doit être contrôlée avant validation. Le HTML propose Bibliothèque et/ou Prédication ; Android enregistre actuellement la fiche dans Bibliothèque.
 
 ## 4. Vérifications et preuves
 
 | Contrôle | État |
 |---|---|
-| HTML : présence des nouveaux modules et suppression de la Bible | Modifié dans la branche ; test navigateur interactif restant |
-| JavaScript : validation syntaxique après les derniers changements | En attente du nouveau run CI |
+| HTML : présence des nouveaux modules et suppression de la Bible | Vérification statique des marqueurs réussie ; compilation syntaxique du script inline réussie ; test navigateur interactif restant |
+| JavaScript : validation syntaxique après les derniers changements | Compilation syntaxique du script inline réussie ; aucun nouveau run CI récupéré à cette heure |
 | APK Release API29 signé | Un run précédent a réussi avant les changements fonctionnels Android ; nouveau build requis |
 | Migration Room | Fallback destructif retiré ; tests de migration à exécuter |
 | IA | Appel client direct supprimé ; proxy distant non déployé |
