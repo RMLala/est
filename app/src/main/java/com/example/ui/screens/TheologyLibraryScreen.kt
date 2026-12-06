@@ -144,7 +144,7 @@ fun TheologyLibraryScreen(
     var selectedCategory by remember { mutableStateOf("Tous") }
     var showDialog by remember { mutableStateOf(false) }
     var editingBook by remember { mutableStateOf<TheologicalBook?>(null) }
-    val categories = listOf("Tous", "Pneumatologie", "Homilétique", "Théologie Systématique", "Histoire des Réveils")
+    val categories = listOf("Tous", "Pneumatologie", "Homilétique", "Théologie Systématique", "Histoire des Réveils", "Étude personnelle")
 
     // Tab 1 (PDF / EPUB Reader) states
     val bundledEBooks = remember { getBundledStudyDocuments() }
@@ -1093,7 +1093,7 @@ fun TheologyLibraryScreen(
                                     category = "Étude personnelle",
                                     summary = structuredSummary,
                                     status = "À lire",
-                                    rating = 0,
+                                    rating = 3,
                                     keyQuote = lines.firstOrNull()?.take(280) ?: ""
                                 )
                             )
