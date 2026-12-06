@@ -2268,6 +2268,8 @@
                 if(view.getUint32(cursor,true)!==0x02014b50) throw new Error('Répertoire ZIP DOCX corrompu.');
                 const method=view.getUint16(cursor+10,true);
                 const compressedSize=view.getUint32(cursor+20,true);
+                const uncompressedSize=view.getUint32(cursor+24,true);
+                if(uncompressedSize>20*1024*1024) throw new Error('Le contenu DOCX décompressé dépasse 20 Mo.');
                 const nameLength=view.getUint16(cursor+28,true);
                 const extraLength=view.getUint16(cursor+30,true);
                 const commentLength=view.getUint16(cursor+32,true);
@@ -2290,6 +2292,7 @@
                 cursor+=46+nameLength+extraLength+commentLength;
             }
             if(!xmlBytes) throw new Error('Le fichier ne contient pas word/document.xml.');
+            if(xmlBytes.byteLength>20*1024*1024) throw new Error('Le contenu DOCX décompressé dépasse 20 Mo.');
             const xml=new DOMParser().parseFromString(decoder.decode(xmlBytes),'application/xml');
             if(xml.querySelector('parsererror')) throw new Error('Le contenu XML du document Word est invalide.');
             const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
