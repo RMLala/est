@@ -33,7 +33,7 @@ Base de travail : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 |---|---|---|
 | Bloquante avant IA connectée | Déployer un backend IA avec authentification d’application, limitation de débit, validation de taille, journalisation minimale et secret Gemini uniquement côté serveur. | Le client ne doit jamais contenir de clé fournisseur. Aucun contrat de proxy IA n’est actuellement configuré ou déployé. |
 | Bloquante avant Cloud | Implémenter une vraie synchronisation chiffrée et vérifiée, avec conflits, horodatage serveur, restauration et état de transfert réel. | Le statut local ne doit pas être confondu avec une sauvegarde distante. |
-| Haute | Import DOCX natif Android avec aperçu, extraction structurée et mapping vers les champs Bibliothèque/Prédication. | Le flux DOCX est actuellement implémenté dans le HTML ; l’écran Android existant ne fournit pas encore ce parcours. |
+| Haute | Étendre le flux DOCX Android vers Prédication et améliorer le mapping structuré. | L’import Android vers Bibliothèque avec aperçu est implémenté ; le classement direct en Prédication reste à ajouter. |
 | Haute | Persistance IndexedDB des enregistrements audio HTML. | Les URL Blob enregistrées dans localStorage ne survivent pas à un redémarrage du navigateur. |
 | Haute | Tests de restauration, corruption JSON, quota local, documents DOCX complexes et gros volumes Strong. | Les nouveaux parcours doivent être vérifiés sur des fichiers réels et limites réalistes. |
 | Haute | Ajouter des migrations Room explicites à chaque évolution future du schéma, avec tests de migration. | La suppression du fallback destructif protège les données mais ne remplace pas les migrations. |
@@ -49,7 +49,7 @@ Base de travail : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 - L’import Strong Android, comme le HTML, ne distribue pas de corpus externe : il nécessite un fichier CSV/JSON que l’utilisateur est autorisé à importer.
 - L’IA connectée est volontairement désactivée côté client jusqu’au déploiement d’un backend sécurisé. Aucun endpoint IA ni schéma de jeton AppForge n’a été fourni/validé dans cette branche.
 - La synchronisation Cloud réelle n’est pas disponible ; l’application affiche désormais cet état honnêtement. L’intégration licence/jeton/Cloud AppForge V3 n’est pas encore réalisée : les routes sont connues, mais le contrat des corps de requête/réponse et le déploiement Worker doivent être vérifiés avant d’écrire le client.
-- Le contenu extrait d’un document Word est proposé à l’utilisateur, mais la qualité des champs structurés doit être contrôlée avant validation. Le HTML propose Bibliothèque et/ou Prédication ; Android enregistre actuellement la fiche dans Bibliothèque.
+- Le contenu extrait d’un document Word est proposé à l’utilisateur, mais la qualité des champs structurés doit être contrôlée avant validation. Le HTML propose Bibliothèque et/ou Prédication ; Android enregistre actuellement la fiche dans Bibliothèque uniquement. Le HTML propose Bibliothèque et/ou Prédication ; Android enregistre actuellement la fiche dans Bibliothèque.
 
 ## 4. Conformité AppForge V3 — écarts restants
 
