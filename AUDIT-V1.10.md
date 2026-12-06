@@ -63,15 +63,15 @@ Le standard transversal V3 s’applique aussi à cette application. Les élémen
 - Sauvegarde/restauration locale et partage natif Android vers Google Drive, avec confirmation, intégrité et chiffrement facultatif. Drive ne doit pas être présenté comme une synchronisation automatique.
 - Tests d’intégration licence, jeton, appareil non autorisé, révocation, isolation des données, hors ligne et reprise réseau.
 
-Le workflow `.github/workflows/appforge-v3-central.yml` a échoué sur le commit contrôlé ; aucun job ni artefact d’audit n’a été retourné par GitHub pour ce run. La cause exacte n’est donc pas établie. Le contrôle statique V3 ne certifie de toute façon pas les parcours runtime.
+Le premier appel au workflow réutilisable externe a échoué sans job. Il a été remplacé par un contrôle statique local aligné sur `APPFORGE-STANDARD-V3.md`. Le run `47615845840` a réussi : 50 fichiers scannés, zéro secret bloquant, deux alertes consultatives dues aux motifs de recherche présents dans le fichier de contrôle lui-même. Le rapport JSON est disponible dans l’artefact `appforge-v3-static-audit`. `runtime_verified` reste `false` : ce contrôle ne certifie pas les parcours runtime.
 
 ## 5. Vérifications et preuves
 
 | Contrôle | État |
 |---|---|
-| HTML : présence des nouveaux modules et suppression de la Bible | Vérification statique des marqueurs réussie ; compilation syntaxique du script inline réussie ; test navigateur interactif restant |
-| JavaScript : validation syntaxique après les derniers changements | Compilation syntaxique du script inline réussie ; aucun nouveau run CI récupéré à cette heure |
-| APK Release API29 signé | Un run précédent a réussi avant les changements fonctionnels Android ; nouveau build requis |
+| HTML : présence des nouveaux modules et suppression de la Bible | Marqueurs vérifiés ; `node --check` sur l’artefact HTML réussi ; test navigateur interactif restant |
+| JavaScript : validation syntaxique après les derniers changements | `node --check` sur l’artefact HTML réussi ; job HTML GitHub Actions réussi sur le commit applicatif contrôlé |
+| APK Release API29 signé | Un build API29 Release a réussi sur le commit `a767d795`; le nouveau build couvrant les derniers changements Android est en cours dans les runs `47615845803` / `47615851082` |
 | Migration Room | Fallback destructif retiré ; tests de migration à exécuter |
 | IA | Appel client direct supprimé ; proxy distant non déployé |
 | Cloud | Faux statut de synchronisation supprimé ; vrai transfert non implémenté |
