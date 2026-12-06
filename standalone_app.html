@@ -689,7 +689,7 @@
                 <div style="display: flex; gap: 6px;">
                     <label class="btn btn-outline" style="cursor: pointer; font-size: 0.75rem;">
                         📂 Importer PDF / EPUB
-                        <input type="file" id="localDocumentPicker" accept=".pdf,.epub,.txt" style="display: none;">
+                        <input type="file" id="localDocumentPicker" accept=".pdf,.epub" style="display: none;">
                     </label>
                     <button class="btn" id="openNewMediaModalBtn">+ Média</button>
                 </div>
@@ -1834,8 +1834,7 @@
             if (file.size > 50 * 1024 * 1024) { alert("Fichier trop volumineux (limite 50 Mo)."); e.target.value = ""; return; }
             if (file.name.toLowerCase().endsWith('.pdf')) {
                 const url = URL.createObjectURL(file);
-                const win = window.open(url, '_blank', 'noopener');
-                if (!win) alert("Autorisez l'ouverture d'un nouvel onglet pour consulter le PDF.");
+                window.open(url, '_blank', 'noopener,noreferrer');
             } else if (file.name.toLowerCase().endsWith('.epub')) {
                 alert("La lecture EPUB intégrée nécessite un moteur EPUB dédié. Le fichier n'a pas été importé comme s'il était déjà lu.");
             } else {
