@@ -22,7 +22,7 @@ Base de travail : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 ### Android
 - Version 1.10 et variante API29 conservées.
 - Retrait de `fallbackToDestructiveMigration()` : Room ne doit plus effacer silencieusement les données lorsqu’une migration est absente. Une migration future non définie provoquera une erreur explicite à traiter ; aucune migration de schéma n’a été ajoutée ici puisque le schéma n’a pas changé.
-- Le profil initial n’annonce plus une synchronisation Google déjà réussie ; les coordonnées et statistiques de démonstration du profil ont été remplacées par un état local neutre, sans badge « vérifié » fictif.
+- Le profil initial n’annonce plus une synchronisation Google déjà réussie ; les coordonnées et statistiques de démonstration ont été remplacées par un état local neutre dans `StudentProfile` et `AppRepository`, sans badge « vérifié » fictif.
 - Les méthodes de synchronisation locale n’affichent plus « synchronisé » sans échange réseau confirmé ; elles indiquent que les données sont enregistrées localement et que le Cloud n’est pas configuré.
 - L’écran Profil & Cloud ne simule plus une attente de synchronisation ni un toast de succès Google ; le bouton indique l’état Cloud non configuré et le contrôle d’activation est désactivé tant que la connexion réelle n’existe pas.
 - Suppression de l’appel Gemini direct depuis l’APK, de la lecture de `BuildConfig.GEMINI_API_KEY` et du plugin Gradle qui injectait des secrets dans le client. L’assistant utilise un fallback local transparent jusqu’à la mise en service d’un proxy IA authentifié.
@@ -71,7 +71,7 @@ Le premier appel au workflow réutilisable externe a échoué sans job. Il a ét
 |---|---|
 | HTML : présence des nouveaux modules et suppression de la Bible | Marqueurs vérifiés ; `node --check` sur l’artefact HTML réussi ; test navigateur interactif restant |
 | JavaScript : validation syntaxique après les derniers changements | `node --check` sur l’artefact HTML réussi ; job HTML GitHub Actions réussi sur le commit applicatif contrôlé |
-| APK Release API29 signé | Le build sur `05caf2f6` a échoué à cause de deux variables locales `output` dans l’extracteur DOCX Android ; conflit corrigé dans `f1b2b774`/`c530ed64`. Le nouveau build `47616215056` est en cours. |
+| APK Release API29 signé | Build API29 Release réussi sur le dernier commit `80b6aef7` dans le run `47616399069`; secrets de signature présents et étape `Build API29 Release` réussie. Installation physique et vérification indépendante de la signature non réalisées. |
 | Migration Room | Fallback destructif retiré ; tests de migration à exécuter |
 | IA | Appel client direct supprimé ; proxy distant non déployé |
 | Cloud | Faux statut de synchronisation supprimé ; vrai transfert non implémenté |
@@ -88,4 +88,4 @@ Ces artefacts sont antérieurs aux changements fonctionnels et de sécurité dé
 
 ## 7. Conclusion
 
-La branche contient désormais un lot fonctionnel HTML significatif et plusieurs corrections de sécurité/intégrité Android. La V1.10 ne doit toutefois pas être déclarée terminée avant le nouveau run CI, les tests interactifs HTML, le nouveau build Android API29 et la validation sur appareil. Le backend IA, la synchronisation Cloud réelle et les tests appareil restent des dépendances explicitement ouvertes.
+La branche contient désormais un lot fonctionnel HTML significatif et plusieurs corrections de sécurité/intégrité Android. Les jobs CI HTML et Android API29 Release sont réussis sur le dernier commit. La V1.10 ne doit toutefois pas être déclarée entièrement terminée avant les tests interactifs HTML, l’installation Android API29 réelle, la vérification indépendante de la signature, et la livraison des fonctions AppForge V3 runtime. Le backend IA, la synchronisation Cloud réelle et les tests appareil restent des dépendances explicitement ouvertes.
