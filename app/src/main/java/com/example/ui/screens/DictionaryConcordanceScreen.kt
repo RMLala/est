@@ -82,6 +82,7 @@ private fun parseStrongImport(raw: String): List<DictionaryTermEntity> {
     } else {
         val lines = trimmed.lines().filter { it.isNotBlank() }
         if (lines.size < 2) throw IllegalArgumentException("CSV vide ou sans lignes de données")
+        val delimiter = if (lines.first().count { it == ';' } > lines.first().count { it == ',' }) ';' else ','
         fun splitCsv(line: String): List<String> {
             val values = mutableListOf<String>()
             val current = StringBuilder()
@@ -91,7 +92,7 @@ private fun parseStrongImport(raw: String): List<DictionaryTermEntity> {
                 val ch = line[index]
                 if (ch == '"' && quoted && index + 1 < line.length && line[index + 1] == '"') { current.append('"'); index++ }
                 else if (ch == '"') quoted = !quoted
-                else if (ch == ',' && !quoted) { values.add(current.toString()); current.setLength(0) }
+                else if (ch == delimiter && !quoted) { values.add(current.toString()); current.setLength(0) }
                 else current.append(ch)
                 index++
             }
