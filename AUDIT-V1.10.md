@@ -71,7 +71,7 @@ Le premier appel au workflow réutilisable externe a échoué sans job. Il a ét
 |---|---|
 | HTML : présence des nouveaux modules et suppression de la Bible | Marqueurs vérifiés ; `node --check` sur l’artefact HTML réussi ; test navigateur interactif restant |
 | JavaScript : validation syntaxique après les derniers changements | `node --check` sur l’artefact HTML réussi ; job HTML GitHub Actions réussi sur le commit applicatif contrôlé |
-| APK Release API29 signé | Un build API29 Release a réussi sur le commit `a767d795`; le nouveau build couvrant les derniers changements Android est en cours dans les runs `47615845803` / `47615851082` |
+| APK Release API29 signé | Le build sur `05caf2f6` a échoué à cause de deux variables locales `output` dans l’extracteur DOCX Android ; conflit corrigé dans `f1b2b774`/`c530ed64`. Le nouveau build `47616215056` est en cours. |
 | Migration Room | Fallback destructif retiré ; tests de migration à exécuter |
 | IA | Appel client direct supprimé ; proxy distant non déployé |
 | Cloud | Faux statut de synchronisation supprimé ; vrai transfert non implémenté |
