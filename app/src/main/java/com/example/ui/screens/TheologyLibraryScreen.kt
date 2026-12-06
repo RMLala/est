@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.widget.Toast
 import android.util.Xml
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -172,7 +173,7 @@ fun TheologyLibraryScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            val name = uri.lastPathSegment?.substringAfterLast('/') ?: "document_etude"
+            val name = getDocumentDisplayName(context, uri)
             if (name.substringBefore('?').endsWith(".docx", ignoreCase = true)) {
                 documentScope.launch {
                     try {
@@ -1112,6 +1113,16 @@ fun TheologyLibraryScreen(
 }
 
 
+private fun getDocumentDisplayName(context: Context, uri: Uri): String {
+    var displayName = uri.lastPathSegment?.substringAfterLast('/') ?: "document_etude"
+    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (cursor.moveToFirst() && column >= 0) {
+            displayName = cursor.getString(column) ?: displayName
+        }
+    }
+    return displayName
+}
 private fun extractDocxText(context: Context, uri: Uri): String {
     val input = context.contentResolver.openInputStream(uri)
         ?: throw IllegalArgumentException("Impossible d’ouvrir le fichier sélectionné.")
