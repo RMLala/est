@@ -51,7 +51,21 @@ Base de travail : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 - La synchronisation Cloud réelle n’est pas disponible ; l’application affiche désormais cet état honnêtement. L’intégration licence/jeton/Cloud AppForge V3 n’est pas encore réalisée : les routes sont connues, mais le contrat des corps de requête/réponse et le déploiement Worker doivent être vérifiés avant d’écrire le client.
 - Le contenu extrait d’un document Word est proposé à l’utilisateur, mais la qualité des champs structurés doit être contrôlée avant validation. Le HTML propose Bibliothèque et/ou Prédication ; Android enregistre actuellement la fiche dans Bibliothèque.
 
-## 4. Vérifications et preuves
+## 4. Conformité AppForge V3 — écarts restants
+
+Le standard transversal V3 s’applique aussi à cette application. Les éléments suivants ne sont pas encore livrés et ne doivent pas être considérés comme acquis :
+
+- Activation et contrôle de licence via le Worker central, y compris vérification `POST /v1/status` au lancement, au retour au premier plan et après reconnexion.
+- Émission/renouvellement du jeton Cloud lié à la licence et à l’installation, puis synchronisation Cloudflare D1 réelle avec gestion de révision/conflits, quotas, révocation et reprise réseau.
+- Le Worker retenu est `https://appforge-license-api.lalainaadclick.workers.dev`. Le standard donne les routes, mais le schéma complet des réponses signées et du jeton n’est pas présent dans le dépôt. Il faut confirmer le contrat officiel avant d’écrire une intégration client non spéculative.
+- PIN obligatoire, biométrie prioritaire et stockage sécurisé des secrets côté Android.
+- Page « À propos & Support » conforme : identité AppForge Studio, Made in Madagascar, support, édition, version, état réel de licence/cloud, FAQ, diagnostic avec consentement, confidentialité et CGU.
+- Sauvegarde/restauration locale et partage natif Android vers Google Drive, avec confirmation, intégrité et chiffrement facultatif. Drive ne doit pas être présenté comme une synchronisation automatique.
+- Tests d’intégration licence, jeton, appareil non autorisé, révocation, isolation des données, hors ligne et reprise réseau.
+
+Le workflow `.github/workflows/appforge-v3-central.yml` a échoué sur le commit contrôlé ; aucun job ni artefact d’audit n’a été retourné par GitHub pour ce run. La cause exacte n’est donc pas établie. Le contrôle statique V3 ne certifie de toute façon pas les parcours runtime.
+
+## 5. Vérifications et preuves
 
 | Contrôle | État |
 |---|---|
@@ -72,6 +86,6 @@ Le run GitHub Actions `47560636324` a produit avant les derniers changements :
 
 Ces artefacts sont antérieurs aux changements fonctionnels et de sécurité décrits ci-dessus ; ils ne doivent pas être considérés comme la livraison finale V1.10.
 
-## 6. Conclusion
+## 7. Conclusion
 
 La branche contient désormais un lot fonctionnel HTML significatif et plusieurs corrections de sécurité/intégrité Android. La V1.10 ne doit toutefois pas être déclarée terminée avant le nouveau run CI, les tests interactifs HTML, le nouveau build Android API29 et la validation sur appareil. Le backend IA, la synchronisation Cloud réelle et les tests appareil restent des dépendances explicitement ouvertes.
