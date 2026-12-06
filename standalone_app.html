@@ -2251,16 +2251,51 @@
             finally { e.target.value=''; }
         });
 
-        // DOCX import: Mammoth is loaded on demand; no server receives the document.
-        function loadMammoth() {
-            if (window.mammoth) return Promise.resolve(window.mammoth);
-            return new Promise((resolve,reject)=>{
-                const script=document.createElement('script');
-                script.src='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js';
-                script.onload=()=>window.mammoth?resolve(window.mammoth):reject(new Error('Mammoth.js n’a pas pu être initialisé.'));
-                script.onerror=()=>reject(new Error('Connexion Internet requise au premier import DOCX (chargement de Mammoth.js).'));
-                document.head.appendChild(script);
-            });
+        // Offline DOCX text extraction using the ZIP central directory and native browser APIs.
+        async function extractDocxTextOffline(file) {
+            const buffer=await file.arrayBuffer();
+            const bytes=new Uint8Array(buffer);
+            const view=new DataView(buffer);
+            const min=Math.max(0,bytes.length-65557);
+            let eocd=-1;
+            for(let p=bytes.length-22;p>=min;p--) if(view.getUint32(p,true)===0x06054b50){eocd=p;break;}
+            if(eocd<0) throw new Error('Archive DOCX invalide : répertoire ZIP introuvable.');
+            const entries=view.getUint16(eocd+10,true);
+            let cursor=view.getUint32(eocd+16,true);
+            const decoder=new TextDecoder('utf-8');
+            let xmlBytes=null;
+            for(let i=0;i<entries;i++){
+                if(view.getUint32(cursor,true)!==0x02014b50) throw new Error('Répertoire ZIP DOCX corrompu.');
+                const method=view.getUint16(cursor+10,true);
+                const compressedSize=view.getUint32(cursor+20,true);
+                const nameLength=view.getUint16(cursor+28,true);
+                const extraLength=view.getUint16(cursor+30,true);
+                const commentLength=view.getUint16(cursor+32,true);
+                const localOffset=view.getUint32(cursor+42,true);
+                const name=decoder.decode(bytes.subarray(cursor+46,cursor+46+nameLength));
+                if(name==='word/document.xml'){
+                    if(view.getUint32(localOffset,true)!==0x04034b50) throw new Error('En-tête DOCX invalide.');
+                    const localNameLength=view.getUint16(localOffset+26,true);
+                    const localExtraLength=view.getUint16(localOffset+28,true);
+                    const dataStart=localOffset+30+localNameLength+localExtraLength;
+                    const compressed=bytes.slice(dataStart,dataStart+compressedSize);
+                    if(method===0) xmlBytes=compressed;
+                    else if(method===8){
+                        if(typeof DecompressionStream==='undefined') throw new Error('Ce navigateur ne permet pas la décompression DOCX hors ligne. Utilisez une version récente de Chrome ou Edge.');
+                        const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+                        xmlBytes=new Uint8Array(await new Response(stream).arrayBuffer());
+                    } else throw new Error('Méthode de compression DOCX non prise en charge : '+method);
+                    break;
+                }
+                cursor+=46+nameLength+extraLength+commentLength;
+            }
+            if(!xmlBytes) throw new Error('Le fichier ne contient pas word/document.xml.');
+            const xml=new DOMParser().parseFromString(decoder.decode(xmlBytes),'application/xml');
+            if(xml.querySelector('parsererror')) throw new Error('Le contenu XML du document Word est invalide.');
+            const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+            return Array.from(xml.getElementsByTagNameNS(ns,'p'))
+                .map(p=>Array.from(p.getElementsByTagNameNS(ns,'t')).map(t=>t.textContent||'').join(''))
+                .filter(line=>line.trim()).join('\\n').trim();
         }
         const docxPicker=document.getElementById('docxPicker');
         docxPicker.addEventListener('change',async e=>{
@@ -2270,9 +2305,7 @@
                 if(!file.name.toLowerCase().endsWith('.docx')) throw new Error('Sélectionnez un fichier .docx.');
                 if(file.size>15*1024*1024) throw new Error('Fichier trop volumineux (maximum 15 Mo).');
                 status.textContent='Lecture et extraction du document…';
-                const mammoth=await loadMammoth();
-                const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
-                const extracted=(result.value||'').replace(/\r/g,'').trim();
+                const extracted=(await extractDocxTextOffline(file)).replace(/\r/g,'').trim();
                 if(!extracted) throw new Error('Aucun texte exploitable trouvé dans ce document.');
                 if(extracted.length>150000) throw new Error('Le document dépasse 150 000 caractères. Scindez-le avant import.');
                 currentDocxFileName=file.name;
