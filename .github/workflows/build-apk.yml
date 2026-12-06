@@ -5,6 +5,7 @@ on:
     branches: ["dev/ecole-saint-esprit-v1.10-20261205", "main"]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   workflow_dispatch:
 
 permissions:
