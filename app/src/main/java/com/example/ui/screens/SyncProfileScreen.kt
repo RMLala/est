@@ -32,12 +32,10 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +47,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,8 +58,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.StudentProfile
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun SyncProfileScreen(
@@ -75,8 +70,6 @@ fun SyncProfileScreen(
     onTriggerSync: () -> Unit
 ) {
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
-    var isSyncingNow by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -115,20 +108,11 @@ fun SyncProfileScreen(
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = profile.studentName,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Icon(
-                                        imageVector = Icons.Default.VerifiedUser,
-                                        contentDescription = "Vérifié",
-                                        tint = Color(0xFF059669),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
+                                Text(
+                                    text = profile.studentName,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                )
                                 Text(
                                     text = profile.email,
                                     fontSize = 13.sp,
@@ -160,13 +144,13 @@ fun SyncProfileScreen(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
                                     Text(
-                                        text = if (profile.isGoogleSynced) "Compte Google Synchronisé" else "Synchronisation Google en pause",
+                                        text = if (profile.isGoogleSynced) "Cloud disponible" else "Cloud non connecté",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
                                         color = if (profile.isGoogleSynced) Color(0xFF166534) else MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Dernière sync : ${profile.lastSyncTime}",
+                                        text = "État Cloud : ${profile.lastSyncTime}",
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -176,6 +160,7 @@ fun SyncProfileScreen(
                             Switch(
                                 checked = profile.isGoogleSynced,
                                 onCheckedChange = onToggleSync,
+                                enabled = false,
                                 modifier = Modifier.testTag("google_sync_switch")
                             )
                         }
@@ -185,33 +170,21 @@ fun SyncProfileScreen(
 
                     Button(
                         onClick = {
-                            coroutineScope.launch {
-                                isSyncingNow = true
-                                delay(1200)
-                                isSyncingNow = false
-                                onTriggerSync()
-                                Toast.makeText(context, "Données synchronisées avec succès avec Google Cloud !", Toast.LENGTH_SHORT).show()
-                            }
+                            onTriggerSync()
+                            Toast.makeText(
+                                context,
+                                "Cloud non configuré : vos données restent enregistrées sur cet appareil.",
+                                Toast.LENGTH_LONG
+                            ).show()
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("manual_sync_button"),
-                        shape = RoundedCornerShape(10.dp),
-                        enabled = !isSyncingNow
+                        shape = RoundedCornerShape(10.dp)
                     ) {
-                        if (isSyncingNow) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Synchronisation en cours...")
-                        } else {
-                            Icon(Icons.Default.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Synchroniser maintenant")
-                        }
+                        Icon(Icons.Default.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("État de la synchronisation Cloud")
                     }
                 }
             }

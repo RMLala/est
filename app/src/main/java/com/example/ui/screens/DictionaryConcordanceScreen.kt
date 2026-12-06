@@ -1,5 +1,14 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,6 +54,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +64,70 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.bible.BibleRepositoryData
 import com.example.data.model.DictionaryTermEntity
+
+
+private fun parseStrongImport(raw: String): List<DictionaryTermEntity> {
+    fun field(obj: JSONObject, vararg names: String): String {
+        names.forEach { name -> val value = obj.optString(name, "").trim(); if (value.isNotBlank() && value != "null") return value }
+        return ""
+    }
+    val trimmed = raw.trim()
+    val objects = mutableListOf<JSONObject>()
+    if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+        val parsed = if (trimmed.startsWith("[")) JSONArray(trimmed) else {
+            val root = JSONObject(trimmed)
+            root.optJSONArray("entries") ?: root.optJSONArray("words") ?: JSONArray()
+        }
+        for (index in 0 until parsed.length()) objects.add(parsed.optJSONObject(index) ?: continue)
+    } else {
+        val lines = trimmed.lines().filter { it.isNotBlank() }
+        if (lines.size < 2) throw IllegalArgumentException("CSV vide ou sans lignes de données")
+        val delimiter = if (lines.first().count { it == ';' } > lines.first().count { it == ',' }) ';' else ','
+        fun splitCsv(line: String): List<String> {
+            val values = mutableListOf<String>()
+            val current = StringBuilder()
+            var quoted = false
+            var index = 0
+            while (index < line.length) {
+                val ch = line[index]
+                if (ch == '"' && quoted && index + 1 < line.length && line[index + 1] == '"') { current.append('"'); index++ }
+                else if (ch == '"') quoted = !quoted
+                else if (ch == delimiter && !quoted) { values.add(current.toString()); current.setLength(0) }
+                else current.append(ch)
+                index++
+            }
+            values.add(current.toString())
+            return values
+        }
+        val headers = splitCsv(lines.first()).map { it.trim().lowercase() }
+        lines.drop(1).forEach { line ->
+            val values = splitCsv(line)
+            val obj = JSONObject()
+            headers.forEachIndexed { index, key -> obj.put(key, values.getOrNull(index) ?: "") }
+            objects.add(obj)
+        }
+    }
+    return objects.mapNotNull { obj ->
+        val strong = field(obj, "strong", "strongref", "code", "number", "id")
+        val lemma = field(obj, "lemma", "originalword", "original", "word")
+        val term = field(obj, "term", "gloss", "translation").ifBlank { lemma }
+        val definition = field(obj, "definition", "meaning", "description", "gloss")
+        if (strong.isBlank() || term.isBlank() || definition.isBlank()) null else {
+            val language = field(obj, "language", "lang").ifBlank { if (strong.startsWith("H", true)) "Hébreu" else "Grec" }
+            DictionaryTermEntity(
+                term = term,
+                originalWord = lemma.ifBlank { term },
+                language = if (language.contains("heb", true) || language.contains("héb", true)) "Hébreu" else "Grec",
+                strongRef = strong,
+                transliteration = field(obj, "transliteration", "translit"),
+                definition = definition,
+                theologicalSignificance = field(obj, "theologicalsignificance", "significance"),
+                keyVerses = field(obj, "keyverses", "references", "verses"),
+                isCustom = true
+            )
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +140,27 @@ fun DictionaryConcordanceScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedLanguageFilter by remember { mutableStateOf("Tous") } // Tous, Grec, Hébreu
     var showAddDialog by remember { mutableStateOf(false) }
+    var pendingStrongImport by remember { mutableStateOf<List<DictionaryTermEntity>>(emptyList()) }
+    var strongImportStatus by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val importScope = rememberCoroutineScope()
+    val strongImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importScope.launch {
+            try {
+                val raw = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Fichier illisible") }
+                if (raw.length > 20 * 1024 * 1024) error("Fichier supérieur à 20 Mo")
+                val parsed = parseStrongImport(raw)
+                val existing = roomTerms.map { it.strongRef.trim().uppercase() }.toSet()
+                val unique = parsed.distinctBy { it.strongRef.trim().uppercase() }.filter { it.strongRef.trim().uppercase() !in existing }
+                if (unique.isEmpty()) error("Aucune nouvelle entrée valide. Vérifiez les colonnes strong/code, lemma/term et definition/gloss.")
+                if (unique.size > 10000) error("Limite de 10 000 entrées par import dépassée")
+                pendingStrongImport = unique
+                strongImportStatus = "Aperçu prêt : ${unique.size} nouvelle(s) entrée(s). Les codes déjà présents seront ignorés."
+            } catch (error: Exception) {
+                strongImportStatus = "Import refusé : ${error.message ?: "erreur de lecture"}"
+            }
+        }
+    }
 
     // Search in Room dictionary
     val filteredDictionary = remember(roomTerms, searchQuery, selectedLanguageFilter) {
@@ -181,6 +276,11 @@ fun DictionaryConcordanceScreen(
                                 )
                             }
                         }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Button(onClick = { strongImportLauncher.launch(arrayOf("application/json", "text/csv", "text/comma-separated-values", "text/plain")) }) {
+                            Text("Importer lexique Strong (CSV / JSON)")
+                        }
+                        if (strongImportStatus.isNotBlank()) Text(strongImportStatus, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -391,6 +491,31 @@ fun DictionaryConcordanceScreen(
                 }
             }
         }
+    }
+
+    // Preview imported Strong entries before inserting them into Room.
+    if (pendingStrongImport.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { pendingStrongImport = emptyList() },
+            title = { Text("Aperçu du lexique Strong") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("${pendingStrongImport.size} entrée(s) seront ajoutées. Vérifiez les premières lignes avant validation.")
+                    pendingStrongImport.take(12).forEach { item ->
+                        Text("${item.strongRef} • ${item.originalWord} • ${item.term}", fontSize = 12.sp)
+                    }
+                    if (pendingStrongImport.size > 12) Text("… et ${pendingStrongImport.size - 12} autres entrées", fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    pendingStrongImport.forEach(onSaveTerm)
+                    strongImportStatus = "${pendingStrongImport.size} entrée(s) ajoutée(s) au dictionnaire local."
+                    pendingStrongImport = emptyList()
+                }) { Text("Confirmer l’import") }
+            },
+            dismissButton = { TextButton(onClick = { pendingStrongImport = emptyList() }) { Text("Annuler") } }
+        )
     }
 
     // Add New Dictionary Term Dialog
