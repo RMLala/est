@@ -78,7 +78,7 @@ Le workflow `.github/workflows/appforge-v3-central.yml` a échoué sur le commit
 | Installation Android API29 réelle | Non testée sur appareil |
 | Signature APK téléchargée et vérifiée indépendamment | Non vérifiée |
 
-## 5. Historique de livraison antérieur
+## 6. Historique de livraison antérieur
 
 Le run GitHub Actions `47560636324` a produit avant les derniers changements :
 - HTML autonome : artefact `ecole-saint-esprit-html-standalone`, SHA-256 `245b3b7a9d27c8c7bf0629f2c0087441fa811c749924f62ea5052f3809957adb`.
