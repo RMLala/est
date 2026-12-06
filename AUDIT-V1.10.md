@@ -1,57 +1,73 @@
 # École du Saint-Esprit — audit de reprise V1.10
 
-Date de reprise : 5 décembre 2026  
+Date de mise à jour : 6 décembre 2026  
 Dépôt : `RMLala/est`  
-Branche de travail : `dev/ecole-saint-esprit-v1.10-20261205`  
-Base auditée : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
+Branche : `dev/ecole-saint-esprit-v1.10-20261205`  
+PR : [#2](https://github.com/RMLala/est/pull/2) — non fusionnée  
+Base de travail : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 
-## 1. État constaté dans GitHub
+## 1. Modifications implémentées dans cette branche
 
-- Le dépôt contient un HTML autonome `standalone_app.html` (109 224 caractères, 2 249 lignes).
-- Le dépôt contient une application Android Kotlin/Jetpack Compose avec Room, écrans Bible, notes de sermon, journal de prière, bibliothèque théologique, assistant Gemini, recherche, plans de lecture, déclarations de foi et profil/synchronisation.
-- La configuration Android indiquait `versionName=1.0`, `versionCode=1`, `minSdk=24`.
-- Le workflow existant ne construisait qu'un APK Debug ; aucun APK Release API29 signé n'était produit.
-- Le HTML actuel conserve une navigation et une section Bible multi-versions. Il ne contient pas de section dédiée au lexique Strong ni de section autonome « Prédication » ; les données locales utilisent les clés `es_sermons`, `es_journal`, `es_prayers`, `es_custom_plans`, `es_completed_days` et `es_teaching_media`.
-- Le HTML expose une sauvegarde JSON, mais le contrôle de restauration/import n'a pas été identifié lors de cette première lecture.
-- La recherche de code GitHub pour les termes `1.10`, `import Word` et `docx` n'a pas retrouvé de source V1.10 ni d'import Word dans le dépôt. L'écran Android Bibliothèque ouvre des documents PDF/EPUB ; aucun parcours DOCX n'a été trouvé.
+### HTML autonome
+- Suppression de l’onglet, de l’écran et des handlers de lecture Bible. Les données bibliques de démonstration associées ont également été retirées du HTML.
+- Ajout d’un atelier « Prédication » : thème, passage fourni par l’utilisateur, objectif, public, durée, approche homilétique, génération d’une trame, aperçu et sauvegarde locale ; le plan sauvegardé est aussi ajouté aux notes de sermon.
+- Ajout d’un espace « Lexique Strong » : recherche, import JSON/CSV, normalisation des champs, remplacement des doublons par code, export JSON et suppression avec confirmation. Aucun lexique propriétaire n’est inclus artificiellement.
+- Ajout d’un import DOCX : extraction via Mammoth.js chargé à la demande, limite de taille, aperçu modifiable, puis classement local en Bibliothèque et/ou Prédication. La première extraction nécessite Internet pour charger la bibliothèque ; le document est traité dans le navigateur et n’est pas envoyé à un serveur.
+- Correction du faux import PDF/EPUB : le PDF est ouvert avec le lecteur natif du navigateur ; l’EPUB n’est plus présenté comme importé dans un lecteur qui n’en extrait pas le contenu.
+- Ajout de la restauration JSON avec validation, confirmation avant remplacement et rechargement.
+- Extension de la sauvegarde aux clés locales `es_*`, ajout de la mémorisation du thème.
+- Échappement HTML dans le rendu Markdown et dans les listes des nouveaux modules.
 
-## 2. Exigences utilisateur déjà établies à préserver
+### Android
+- Version 1.10 et variante API29 conservées.
+- Retrait de `fallbackToDestructiveMigration()` : Room ne doit plus effacer silencieusement les données lorsqu’une migration est absente. Une migration future non définie provoquera une erreur explicite à traiter ; aucune migration de schéma n’a été ajoutée ici puisque le schéma n’a pas changé.
+- Le profil initial n’annonce plus une synchronisation Google déjà réussie.
+- Les méthodes de synchronisation locale n’affichent plus « synchronisé » sans échange réseau confirmé ; elles indiquent que les données sont enregistrées localement et que le Cloud n’est pas configuré.
+- Suppression de l’appel Gemini direct depuis l’APK, de la lecture de `BuildConfig.GEMINI_API_KEY` et du plugin Gradle qui injectait des secrets dans le client. L’assistant utilise un fallback local transparent jusqu’à la mise en service d’un proxy IA authentifié.
 
-- Retirer les Bibles du HTML ; l'utilisateur les importera manuellement plus tard.
-- Conserver le lexique Strong.
-- Permettre l'import de documents Word français pour alimenter les fiches existantes de la Bibliothèque et de la section Prédication, avec aperçu avant création.
-- Générer automatiquement un plan de prédication dans la section Prédication.
-- Préserver l'utilisation locale hors ligne ; l'IA connectée doit passer par un backend sécurisé, jamais par une clé Gemini intégrée au HTML, à l'APK ou au dépôt.
-- Ne pas présenter une vérification statique ou un build comme une validation fonctionnelle complète.
+## 2. Améliorations recommandées encore à réaliser
 
-## 3. Anomalies et risques techniques identifiés
-
-| Priorité | Constat | Conséquence / action requise |
+| Priorité | Amélioration | Pourquoi |
 |---|---|---|
-| Bloquant sécurité | `GeminiAssistantService.kt` lit `BuildConfig.GEMINI_API_KEY` et appelle directement Google depuis l'application cliente. | Une clé embarquée dans un APK est extractible. Remplacer par un backend authentifié et ne pas distribuer de clé client. |
-| Bloquant intégrité | `AppDatabase.kt` utilise `fallbackToDestructiveMigration()`. | Une évolution de schéma non migrée peut supprimer les données Room locales. Prévoir migrations explicites et sauvegarde avant évolution. |
-| Bloquant sincérité synchronisation | `MainViewModel.triggerAutoSync()` met le profil à « synchronisé » sans transfert réseau constaté. | Le statut cloud/Google ne doit pas être simulé ; implémenter le vrai flux ou afficher clairement « local uniquement ». |
-| Fonctionnel | Le HTML de GitHub contient toujours la Bible, contrairement à la demande de retrait. | Aligner la version HTML sur le cahier des charges avant d'annoncer V1.10. |
-| Fonctionnel | Aucun import Word/DOCX n'a été trouvé dans le HTML ou l'écran Android Bibliothèque ; aucun onglet autonome « Prédication » ni lexique Strong n'existe dans le HTML actuel. | Ajouter les modules manquants, extraire le contenu DOCX, afficher un aperçu, puis mapper vers Bibliothèque/Prédication ; intégrer le lexique Strong sans inventer de données bibliques. |
-| Livraison | Le workflow initial ne génère pas de Release API29 signé. | Ajouter une chaîne de build Release API29 avec secrets de signature côté GitHub. |
+| Bloquante avant IA connectée | Déployer un backend IA avec authentification d’application, limitation de débit, validation de taille, journalisation minimale et secret Gemini uniquement côté serveur. | Le client ne doit jamais contenir de clé fournisseur. Aucun contrat de proxy IA n’est actuellement configuré ou déployé. |
+| Bloquante avant Cloud | Implémenter une vraie synchronisation chiffrée et vérifiée, avec conflits, horodatage serveur, restauration et état de transfert réel. | Le statut local ne doit pas être confondu avec une sauvegarde distante. |
+| Haute | Import DOCX natif Android avec aperçu, extraction structurée et mapping vers les champs Bibliothèque/Prédication. | Le flux DOCX est actuellement implémenté dans le HTML ; l’écran Android existant ne fournit pas encore ce parcours. |
+| Haute | Persistance IndexedDB des enregistrements audio HTML. | Les URL Blob enregistrées dans localStorage ne survivent pas à un redémarrage du navigateur. |
+| Haute | Tests de restauration, corruption JSON, quota local, documents DOCX complexes et gros volumes Strong. | Les nouveaux parcours doivent être vérifiés sur des fichiers réels et limites réalistes. |
+| Haute | Ajouter des migrations Room explicites à chaque évolution future du schéma, avec tests de migration. | La suppression du fallback destructif protège les données mais ne remplace pas les migrations. |
+| Moyenne | Améliorer le mapping DOCX : résumé éditable, points clés, illustrations, références, bibliographie et métadonnées. | L’extraction automatique actuelle fournit des propositions heuristiques à valider par l’utilisateur. |
+| Moyenne | Ajouter favoris, tags, filtres, pagination et export de fiches pour Bibliothèque/Prédication. | Facilite l’usage quotidien et le travail sur de grands corpus. |
 
-## 4. Portée de ce premier lot technique
+## 3. Limites fonctionnelles à ne pas masquer
 
-- Paramétrage de version Android 1.10.
-- Ajout de la variante Android API29.
-- Vérification explicite des secrets de signature avant le packaging Release.
-- Workflow GitHub pour publier l'HTML autonome et compiler l'APK Release API29.
-- Conservation de `main` intacte ; modifications isolées dans une branche et soumises à PR.
+- Le lexique Strong est vide tant que l’utilisateur n’a pas importé son fichier de données ; cela évite de redistribuer une base non vérifiée ou soumise à licence.
+- Le lecteur EPUB intégré n’est pas encore opérationnel ; l’application ne doit pas prétendre avoir importé le contenu d’un EPUB lorsqu’elle ne sait pas l’extraire.
+- L’import DOCX HTML charge Mammoth.js depuis un CDN au premier usage ; sans connexion initiale, l’import DOCX ne peut pas démarrer. Les données déjà enregistrées restent locales.
+- L’IA connectée est volontairement désactivée côté client jusqu’au déploiement d’un backend sécurisé.
+- La synchronisation Cloud réelle n’est pas disponible ; l’application affiche désormais cet état honnêtement.
+- Le contenu extrait d’un document Word est proposé à l’utilisateur, mais la qualité des champs structurés doit être contrôlée avant validation.
 
-## 5. Ce qui reste à réaliser avant validation V1.10
+## 4. Vérifications et preuves
 
-1. Reprendre le HTML selon les exigences fonctionnelles (suppression Bible, lexique Strong, import Word et génération de plan de prédication).
-2. Corriger les risques de perte de données Room et de synchronisation simulée.
-3. Remplacer l'appel Gemini direct par un backend sécurisé conforme au contrat réel disponible.
-4. Vérifier les formulaires, recherches, sauvegardes/restaurations, audio, lecteur et navigation sur navigateur.
-5. Exécuter les tests Android, contrôler la signature de l'APK, vérifier l'installation sur API29 et tester les parcours réels.
-6. Vérifier les droits/licences/Cloud AppForge côté serveur ; le workflow statique V3 ne suffit pas à certifier ces parcours.
+| Contrôle | État |
+|---|---|
+| HTML : présence des nouveaux modules et suppression de la Bible | Modifié dans la branche ; test navigateur interactif restant |
+| JavaScript : validation syntaxique après les derniers changements | En attente du nouveau run CI |
+| APK Release API29 signé | Un run précédent a réussi avant les changements fonctionnels Android ; nouveau build requis |
+| Migration Room | Fallback destructif retiré ; tests de migration à exécuter |
+| IA | Appel client direct supprimé ; proxy distant non déployé |
+| Cloud | Faux statut de synchronisation supprimé ; vrai transfert non implémenté |
+| Installation Android API29 réelle | Non testée sur appareil |
+| Signature APK téléchargée et vérifiée indépendamment | Non vérifiée |
 
-## 6. Limites de preuve
+## 5. Historique de livraison antérieur
 
-À ce stade, le code et les workflows GitHub ont été inspectés. Aucun test manuel sur appareil Android, aucun test navigateur interactif, aucune activation de licence réelle et aucun échange Cloud authentifié ne sont déclarés comme effectués.
+Le run GitHub Actions `47560636324` a produit avant les derniers changements :
+- HTML autonome : artefact `ecole-saint-esprit-html-standalone`, SHA-256 `245b3b7a9d27c8c7bf0629f2c0087441fa811c749924f62ea5052f3809957adb`.
+- APK Android Release API29 : artefact `ecole-saint-esprit-android-api29-release`, SHA-256 `ef12f71cdd420f92b8f8c9a83ad858be0c2a8aa640ee4577e89b395bd1424779`.
+
+Ces artefacts sont antérieurs aux changements fonctionnels et de sécurité décrits ci-dessus ; ils ne doivent pas être considérés comme la livraison finale V1.10.
+
+## 6. Conclusion
+
+La branche contient désormais un lot fonctionnel HTML significatif et plusieurs corrections de sécurité/intégrité Android. La V1.10 ne doit toutefois pas être déclarée terminée avant le nouveau run CI, les tests interactifs HTML, le nouveau build Android API29 et la validation sur appareil. Le backend IA, la synchronisation Cloud réelle et les tests appareil restent des dépendances explicitement ouvertes.
