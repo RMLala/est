@@ -29,7 +29,7 @@ object GeminiAssistantService {
         if (language == AppLanguage.MALAGASY) {
             "Fomba eo an-toerana (tsy mbola mifandray amin'ny IA lavitra) — hamarino amin'ny Soratra Masina sy loharano azo itokisana ny valiny.\\n\\n" + localAnswer
         } else {
-            "Mode local : l’assistant IA connecté n’est pas encore configuré. Vérifiez les références et l’interprétation dans le texte biblique.\\n\\n" + localAnswer
+            "Mode local : l’assistant IA connecté n’est pas encore configuré. Vérifiez les références et l’interprétation dans le texte biblique.\n\n" + localAnswer
         }
     }
 
