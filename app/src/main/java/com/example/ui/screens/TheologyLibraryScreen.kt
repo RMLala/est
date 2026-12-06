@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import android.util.Xml
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -78,6 +80,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +95,12 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.TheologicalBook
 import com.example.ui.components.FormattedContentText
 import com.example.ui.components.RichTextFormattingBar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.xmlpull.v1.XmlPullParser
+import java.io.ByteArrayInputStream
+import java.util.zip.ZipInputStream
 
 data class StudyDocumentChapter(
     val title: String,
@@ -145,6 +154,8 @@ fun TheologyLibraryScreen(
     var isReadingFullScreen by remember { mutableStateOf(false) }
     var customDocumentUri by remember { mutableStateOf<Uri?>(null) }
     var customDocumentName by remember { mutableStateOf<String?>(null) }
+    var docxPreview by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val documentScope = rememberCoroutineScope()
 
     // Tab 2 (Video & Audio Media) states
     val mediaResources = remember { mutableStateListOf(*getSeedTeachingMedia().toTypedArray()) }
@@ -156,15 +167,27 @@ fun TheologyLibraryScreen(
     var isAudioPlaying by remember { mutableStateOf(false) }
     var audioProgress by remember { mutableFloatStateOf(0.35f) }
 
-    // File picker for PDF / EPUB
+    // PDF/EPUB opener + native DOCX extraction with an editable preview before saving.
     val documentPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            customDocumentUri = uri
-            val name = uri.lastPathSegment ?: "document_etude.pdf"
-            customDocumentName = name
-            Toast.makeText(context, "Fichier chargé : $name", Toast.LENGTH_LONG).show()
+            val name = uri.lastPathSegment?.substringAfterLast('/') ?: "document_etude"
+            if (name.substringBefore('?').endsWith(".docx", ignoreCase = true)) {
+                documentScope.launch {
+                    try {
+                        val extracted = withContext(Dispatchers.IO) { extractDocxText(context, uri) }
+                        if (extracted.isBlank()) throw IllegalArgumentException("Aucun texte exploitable trouvé dans le document Word.")
+                        docxPreview = name to extracted
+                    } catch (error: Exception) {
+                        Toast.makeText(context, "Import DOCX impossible : ${error.message ?: "erreur de lecture"}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            } else {
+                customDocumentUri = uri
+                customDocumentName = name
+                Toast.makeText(context, "Fichier sélectionné : $name", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -456,7 +479,7 @@ fun TheologyLibraryScreen(
                             Button(
                                 onClick = {
                                     documentPickerLauncher.launch(
-                                        arrayOf("application/pdf", "application/epub+zip", "text/plain")
+                                        arrayOf("application/pdf", "application/epub+zip", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
                                     )
                                 },
                                 shape = RoundedCornerShape(8.dp),
@@ -465,7 +488,7 @@ fun TheologyLibraryScreen(
                             ) {
                                 Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Ouvrir PDF/EPUB", fontSize = 11.sp)
+                                Text("Ouvrir PDF/EPUB/Word", fontSize = 11.sp)
                             }
                         }
 
@@ -1015,6 +1038,106 @@ fun TheologyLibraryScreen(
             }
         )
     }
+
+    docxPreview?.let { (fileName, extractedText) ->
+        var editableTitle by remember(fileName) { mutableStateOf(fileName.substringBeforeLast('.')) }
+        var editableContent by remember(fileName) { mutableStateOf(extractedText) }
+        AlertDialog(
+            onDismissRequest = { docxPreview = null },
+            title = { Text("Aperçu du document Word") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState())
+                ) {
+                    Text(fileName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                    OutlinedTextField(
+                        value = editableTitle,
+                        onValueChange = { editableTitle = it },
+                        label = { Text("Titre du document") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Vérifiez et corrigez le texte extrait avant l’enregistrement.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = editableContent,
+                        onValueChange = { editableContent = it },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp),
+                        minLines = 8,
+                        maxLines = 18
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val cleanTitle = editableTitle.trim()
+                        val cleanText = editableContent.trim()
+                        if (cleanTitle.isNotBlank() && cleanText.isNotBlank()) {
+                            val lines = cleanText.lines().map { it.trim() }.filter { it.isNotBlank() }
+                            val headings = lines.filter { it.length <= 110 && (it.matches(Regex("^([0-9]+[.) -]+|chapitre\\b|partie\\b|introduction\\b|conclusion\\b|objectif\\b|application\\b|illustration\\b|points? clés\\b).*", RegexOption.IGNORE_CASE))) }.take(15)
+                            val references = Regex("\\b(?:Genèse|Exode|Psaume|Proverbes|Matthieu|Marc|Luc|Jean|Romains|Corinthiens|Galates|Éphésiens|Philippiens|Hébreux|Apocalypse)\\b[^\\n,.]{0,35}", RegexOption.IGNORE_CASE).findAll(cleanText).map { it.value }.distinct().take(20).joinToString("; ")
+                            val illustrations = lines.filter { it.contains("exemple", true) || it.contains("illustration", true) || it.contains("témoignage", true) }.take(8).joinToString("\\n")
+                            val structuredSummary = buildString {
+                                append("Résumé proposé :\\n").append(lines.take(6).joinToString(" ").take(1800))
+                                append("\\n\\nPoints clés détectés :\\n").append(if (headings.isEmpty()) "À compléter après lecture" else headings.joinToString("\\n"))
+                                append("\\n\\nIllustrations / exemples détectés :\\n").append(if (illustrations.isBlank()) "À compléter" else illustrations)
+                                append("\\n\\nRéférences bibliques détectées :\\n").append(if (references.isBlank()) "À vérifier et compléter" else references)
+                                append("\\n\\nTexte intégral extrait :\\n").append(cleanText.take(10000))
+                            }
+                            onSaveBook(
+                                TheologicalBook(
+                                    title = cleanTitle,
+                                    author = "Import DOCX",
+                                    category = "Étude personnelle",
+                                    summary = structuredSummary,
+                                    status = "À lire",
+                                    rating = 0,
+                                    keyQuote = lines.firstOrNull()?.take(280) ?: ""
+                                )
+                            )
+                            Toast.makeText(context, "Document ajouté à la Bibliothèque. Vérifiez le résumé et les références.", Toast.LENGTH_LONG).show()
+                            docxPreview = null
+                        } else {
+                            Toast.makeText(context, "Le titre et le texte sont obligatoires.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                ) { Text("Enregistrer dans la Bibliothèque") }
+            },
+            dismissButton = {
+                TextButton(onClick = { docxPreview = null }) { Text("Annuler") }
+            }
+        )
+    }
+}
+
+
+private fun extractDocxText(context: Context, uri: Uri): String {
+    val input = context.contentResolver.openInputStream(uri)
+        ?: throw IllegalArgumentException("Impossible d’ouvrir le fichier sélectionné.")
+    input.use { source ->
+        ZipInputStream(source).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                if (entry.name == "word/document.xml") {
+                    val bytes = zip.readBytes()
+                    val parser = Xml.newPullParser()
+                    parser.setInput(ByteArrayInputStream(bytes), "UTF-8")
+                    val output = StringBuilder()
+                    var event = parser.eventType
+                    while (event != XmlPullParser.END_DOCUMENT) {
+                        if (event == XmlPullParser.TEXT) output.append(parser.text)
+                        if (event == XmlPullParser.END_TAG && parser.name == "p") output.append('\n')
+                        event = parser.next()
+                    }
+                    return output.toString().replace(Regex("[ \\t]+"), " ").replace(Regex("\\n{3,}"), "\\n\\n").trim()
+                }
+                zip.closeEntry()
+                entry = zip.nextEntry
+            }
+        }
+    }
+    throw IllegalArgumentException("Le fichier ne contient pas le document Word attendu (word/document.xml).")
 }
 
 @Composable
