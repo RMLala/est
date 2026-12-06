@@ -1077,13 +1077,13 @@ fun TheologyLibraryScreen(
                             val lines = cleanText.lines().map { it.trim() }.filter { it.isNotBlank() }
                             val headings = lines.filter { it.length <= 110 && (it.matches(Regex("^([0-9]+[.) -]+|chapitre\\b|partie\\b|introduction\\b|conclusion\\b|objectif\\b|application\\b|illustration\\b|points? clés\\b).*", RegexOption.IGNORE_CASE))) }.take(15)
                             val references = Regex("\\b(?:Genèse|Exode|Psaume|Proverbes|Matthieu|Marc|Luc|Jean|Romains|Corinthiens|Galates|Éphésiens|Philippiens|Hébreux|Apocalypse)\\b[^\\n,.]{0,35}", RegexOption.IGNORE_CASE).findAll(cleanText).map { it.value }.distinct().take(20).joinToString("; ")
-                            val illustrations = lines.filter { it.contains("exemple", true) || it.contains("illustration", true) || it.contains("témoignage", true) }.take(8).joinToString("\\n")
+                            val illustrations = lines.filter { it.contains("exemple", true) || it.contains("illustration", true) || it.contains("témoignage", true) }.take(8).joinToString("\n")
                             val structuredSummary = buildString {
-                                append("Résumé proposé :\\n").append(lines.take(6).joinToString(" ").take(1800))
-                                append("\\n\\nPoints clés détectés :\\n").append(if (headings.isEmpty()) "À compléter après lecture" else headings.joinToString("\\n"))
-                                append("\\n\\nIllustrations / exemples détectés :\\n").append(if (illustrations.isBlank()) "À compléter" else illustrations)
-                                append("\\n\\nRéférences bibliques détectées :\\n").append(if (references.isBlank()) "À vérifier et compléter" else references)
-                                append("\\n\\nTexte intégral extrait :\\n").append(cleanText.take(10000))
+                                append("Résumé proposé :\n").append(lines.take(6).joinToString(" ").take(1800))
+                                append("\n\nPoints clés détectés :\n").append(if (headings.isEmpty()) "À compléter après lecture" else headings.joinToString("\n"))
+                                append("\n\nIllustrations / exemples détectés :\n").append(if (illustrations.isBlank()) "À compléter" else illustrations)
+                                append("\n\nRéférences bibliques détectées :\n").append(if (references.isBlank()) "À vérifier et compléter" else references)
+                                append("\n\nTexte intégral extrait :\n").append(cleanText.take(10000))
                             }
                             onSaveBook(
                                 TheologicalBook(
