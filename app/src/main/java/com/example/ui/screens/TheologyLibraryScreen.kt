@@ -1145,7 +1145,7 @@ private fun extractDocxText(context: Context, uri: Uri): String {
                     val bytes = xmlBuffer.toByteArray()
                     val parser = Xml.newPullParser()
                     parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
-            parser.setInput(ByteArrayInputStream(bytes), "UTF-8")
+                    parser.setInput(ByteArrayInputStream(bytes), "UTF-8")
                     val textOutput = StringBuilder()
                     var event = parser.eventType
                     while (event != XmlPullParser.END_DOCUMENT) {
