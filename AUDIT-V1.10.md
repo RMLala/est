@@ -24,6 +24,7 @@ Base de travail : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 - Retrait de `fallbackToDestructiveMigration()` : Room ne doit plus effacer silencieusement les données lorsqu’une migration est absente. Une migration future non définie provoquera une erreur explicite à traiter ; aucune migration de schéma n’a été ajoutée ici puisque le schéma n’a pas changé.
 - Le profil initial n’annonce plus une synchronisation Google déjà réussie.
 - Les méthodes de synchronisation locale n’affichent plus « synchronisé » sans échange réseau confirmé ; elles indiquent que les données sont enregistrées localement et que le Cloud n’est pas configuré.
+- L’écran Profil & Cloud ne simule plus une attente de synchronisation ni un toast de succès Google ; le bouton indique l’état Cloud non configuré et le contrôle d’activation est désactivé tant que la connexion réelle n’existe pas.
 - Suppression de l’appel Gemini direct depuis l’APK, de la lecture de `BuildConfig.GEMINI_API_KEY` et du plugin Gradle qui injectait des secrets dans le client. L’assistant utilise un fallback local transparent jusqu’à la mise en service d’un proxy IA authentifié.
 
 ## 2. Améliorations recommandées encore à réaliser
