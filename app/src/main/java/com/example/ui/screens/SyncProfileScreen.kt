@@ -144,13 +144,13 @@ fun SyncProfileScreen(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
                                     Text(
-                                        text = if (profile.isGoogleSynced) "Compte Google Synchronisé" else "Cloud non connecté",
+                                        text = if (profile.isGoogleSynced) "Cloud disponible" else "Cloud non connecté",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
                                         color = if (profile.isGoogleSynced) Color(0xFF166534) else MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Dernière sync : ${profile.lastSyncTime}",
+                                        text = "État Cloud : ${profile.lastSyncTime}",
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
