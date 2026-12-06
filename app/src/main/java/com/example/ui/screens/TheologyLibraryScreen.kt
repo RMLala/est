@@ -101,6 +101,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.util.zip.ZipInputStream
 
 data class StudyDocumentChapter(
@@ -1131,7 +1132,17 @@ private fun extractDocxText(context: Context, uri: Uri): String {
             var entry = zip.nextEntry
             while (entry != null) {
                 if (entry.name == "word/document.xml") {
-                    val bytes = zip.readBytes()
+                    val output = ByteArrayOutputStream()
+                    val chunk = ByteArray(8192)
+                    var totalBytes = 0
+                    while (true) {
+                        val count = zip.read(chunk)
+                        if (count < 0) break
+                        totalBytes += count
+                        if (totalBytes > 20 * 1024 * 1024) throw IllegalArgumentException("Le contenu Word décompressé dépasse 20 Mo.")
+                        output.write(chunk, 0, count)
+                    }
+                    val bytes = output.toByteArray()
                     val parser = Xml.newPullParser()
                     parser.setInput(ByteArrayInputStream(bytes), "UTF-8")
                     val output = StringBuilder()
