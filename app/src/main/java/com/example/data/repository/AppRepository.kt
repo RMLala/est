@@ -48,19 +48,7 @@ class AppRepository(private val database: AppDatabase) {
     val twoWayJournalEntries: Flow<List<TwoWayJournalEntry>> = database.twoWayJournalDao().getAllEntries()
     val customReadingPlans: Flow<List<CustomReadingPlanEntity>> = database.customReadingPlanDao().getAllPlans()
 
-    private val _studentProfile = MutableStateFlow(
-        StudentProfile(
-            studentName = "Pasteur & Disciple Étudiant",
-            email = "ecole.saintesprit@gmail.com",
-            studyStreakDays = 18,
-            notesCount = 14,
-            preachingsCount = 5,
-            booksCount = 8,
-            answeredPrayersCount = 7,
-            isGoogleSynced = false,
-            lastSyncTime = "Cloud non connecté"
-        )
-    )
+    private val _studentProfile = MutableStateFlow(StudentProfile())
     val studentProfile = _studentProfile.asStateFlow()
 
     // Notes
