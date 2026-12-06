@@ -109,6 +109,7 @@
             background: var(--bg-card);
             border-bottom: 1px solid var(--border);
             overflow-x: auto;
+            scrollbar-width: thin;
             position: sticky;
             top: 64px;
             z-index: 90;
@@ -531,7 +532,9 @@
         </div>
         <div class="header-actions">
             <button class="btn-icon" id="toggleThemeBtn" title="Changer de thème">🌓</button>
-            <button class="btn-icon" id="exportDataBtn" title="Exporter données (JSON)">💾</button>
+            <button class="btn-icon" id="exportDataBtn" title="Exporter une sauvegarde JSON">💾</button>
+            <button class="btn-icon" id="importDataBtn" title="Restaurer une sauvegarde JSON">↥</button>
+            <input type="file" id="backupImportPicker" accept=".json,application/json" style="display:none">
         </div>
     </header>
 
@@ -557,9 +560,13 @@
             <span>📖 Plans</span>
             <span>Personnalisables</span>
         </button>
-        <button class="nav-tab" data-tab="tab-bible">
-            <span>📜 Bible</span>
-            <span>Malagasy & Semeur</span>
+        <button class="nav-tab" data-tab="tab-preaching">
+            <span>🗣️ Prédication</span>
+            <span>Atelier & plans</span>
+        </button>
+        <button class="nav-tab" data-tab="tab-strong">
+            <span>🔎 Lexique Strong</span>
+            <span>Import & recherche</span>
         </button>
     </nav>
 
@@ -729,7 +736,36 @@
                 </div>
                 <div id="teachingMediaList"></div>
             </div>
-        </section>
+        
+            <div class="card" id="docxImportCard">
+                <h3 style="font-size:1rem;margin-bottom:6px;">Importer un document Word (.docx)</h3>
+                <p style="font-size:.8rem;color:var(--text-muted);margin-bottom:10px;">Extraction du texte, aperçu et classement avant enregistrement. L'extraction DOCX charge Mammoth.js depuis Internet ; les documents déjà enregistrés restent locaux.</p>
+                <label class="btn btn-outline" style="cursor:pointer;">📄 Choisir un fichier Word
+                    <input type="file" id="docxPicker" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none">
+                </label>
+                <div id="docxStatus" role="status" style="font-size:.8rem;margin-top:8px;color:var(--text-muted);">Aucun document sélectionné.</div>
+                <div id="docxPreviewBox" style="display:none;margin-top:12px;">
+                    <div class="form-group"><label>Titre</label><input id="docxTitle" class="form-control" maxlength="180"></div>
+                    <div class="form-group"><label>Auteur / enseignant (facultatif)</label><input id="docxAuthor" class="form-control" maxlength="120"></div>
+                    <div class="form-group"><label>Type de classement</label>
+                        <select id="docxTarget" class="form-control">
+                            <option value="library">Bibliothèque d'étude</option>
+                            <option value="preaching">Préparation de prédication</option>
+                            <option value="both">Bibliothèque + prédication</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Texte extrait — vérifiez et corrigez avant d'enregistrer</label><textarea id="docxText" class="form-control" rows="10" maxlength="150000"></textarea></div>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-outline" id="docxCancelBtn">Annuler</button>
+                        <button type="button" class="btn" id="docxSaveBtn">Enregistrer le contenu validé</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <h3 style="font-size:1rem;margin-bottom:8px;">Documents importés</h3>
+                <div id="importedDocsList"><p style="color:var(--text-muted);font-size:.82rem;">Aucun document importé.</p></div>
+            </div>
+</section>
 
         <!-- ============================================== -->
         <!-- TAB 5: CUSTOMIZABLE READING PLANS -->
@@ -753,23 +789,40 @@
 
             <div id="plansList"></div>
         </section>
-
-        <!-- ============================================== -->
-        <!-- TAB 6: BIBLE READER -->
-        <!-- ============================================== -->
-        <section id="tab-bible" class="tab-content">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <h2 style="font-size: 1.15rem; font-weight: 700;">Sainte Bible Multi-versions</h2>
-                <div style="display: flex; gap: 6px;">
-                    <select id="bibleBookSelect" class="form-control" style="width: auto; padding: 6px 10px;"></select>
-                    <select id="bibleChapterSelect" class="form-control" style="width: auto; padding: 6px 10px;"></select>
-                    <button class="btn btn-outline" id="toggleParallelBibleBtn">Scission Parallèle</button>
+    
+        <section id="tab-preaching" class="tab-content">
+            <div class="card">
+                <h2 style="font-size:1.15rem;margin-bottom:6px;">Atelier de préparation de prédication</h2>
+                <p style="font-size:.82rem;color:var(--text-muted);margin-bottom:12px;">Génère une trame structurée à partir de vos indications. Les références bibliques restent celles que vous saisissez ; aucun verset n'est inventé.</p>
+                <div class="form-group"><label>Thème / titre *</label><input id="preachTheme" class="form-control" maxlength="180" required placeholder="Ex. Marcher selon l'Esprit"></div>
+                <div class="form-group"><label>Passage biblique principal *</label><input id="preachPassage" class="form-control" maxlength="120" required placeholder="Ex. Galates 5:16-25"></div>
+                <div class="form-group"><label>Objectif du message</label><textarea id="preachGoal" class="form-control" maxlength="1500" placeholder="Ce que les auditeurs doivent comprendre et mettre en pratique"></textarea></div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
+                    <div class="form-group"><label>Public</label><select id="preachAudience" class="form-control"><option>Assemblée générale</option><option>Jeunesse</option><option>Nouveaux croyants</option><option>Responsables / leaders</option><option>Étude biblique</option></select></div>
+                    <div class="form-group"><label>Durée cible</label><select id="preachDuration" class="form-control"><option value="15">15 minutes</option><option value="25" selected>25 minutes</option><option value="40">40 minutes</option><option value="60">60 minutes</option></select></div>
+                    <div class="form-group"><label>Approche</label><select id="preachStyle" class="form-control"><option value="expository">Expositive</option><option value="thematic">Thématique</option><option value="inductive">Inductive</option><option value="evangelistic">Évangélique</option></select></div>
                 </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" id="generatePreachingBtn">Générer le plan</button><button type="button" class="btn btn-outline" id="clearPreachingBtn">Effacer</button></div>
             </div>
-
-            <div id="bibleVersesContainer"></div>
+            <div class="card" id="preachingPreviewCard" style="display:none;">
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;"><h3>Plan proposé — à vérifier et personnaliser</h3><button type="button" class="btn btn-success" id="savePreachingBtn">Enregistrer</button></div>
+                <div id="preachingPreview" class="formatted-body" style="margin-top:10px;"></div>
+            </div>
+            <div class="card"><h3 style="margin-bottom:8px;">Mes plans enregistrés</h3><div id="preachingSavedList"><p style="color:var(--text-muted);font-size:.82rem;">Aucun plan enregistré.</p></div></div>
         </section>
-    </main>
+
+        <section id="tab-strong" class="tab-content">
+            <div class="card">
+                <h2 style="font-size:1.15rem;margin-bottom:6px;">Lexique grec et hébreu — Strong</h2>
+                <p style="font-size:.82rem;color:var(--text-muted);margin-bottom:10px;">Importez votre fichier Strong autorisé au format JSON ou CSV. Aucun dictionnaire propriétaire ou extrait biblique n'est fourni par défaut.</p>
+                <div class="form-group"><label>Importer les entrées (.json / .csv)</label><input type="file" id="strongFilePicker" class="form-control" accept=".json,.csv,application/json,text/csv"></div>
+                <div id="strongImportStatus" role="status" style="font-size:.8rem;color:var(--text-muted);">0 entrée importée.</div>
+                <div class="form-group" style="margin-top:10px;"><label>Rechercher par code Strong, lemme, translittération ou définition</label><input id="strongSearch" class="form-control" placeholder="Ex. G26, agapē, amour"></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;"><button type="button" class="btn btn-outline" id="strongExportBtn">Exporter mon lexique</button><button type="button" class="btn btn-danger" id="strongClearBtn">Vider le lexique</button></div>
+                <div id="strongResults"><p style="font-size:.82rem;color:var(--text-muted);">Importez vos données pour commencer.</p></div>
+            </div>
+        </section>
+</main>
 
     <!-- Modal: New/Edit Sermon -->
     <div class="modal-overlay" id="sermonModal">
@@ -1220,16 +1273,6 @@
             }
         ];
 
-        // Bible Sample Verses
-        const bibleVerses = [
-            { book: "Jean", chapter: 14, verse: 16, mg: "Ary Izaho hangataka amin'ny Ray, ary Izy hanome anareo Mpananatra hafa, mba ho eo aminareo mandrakizay,", fr: "Et moi, je prierai le Père, et il vous donnera un autre Consolateur (Paraclet), afin qu'il demeure éternellement avec vous," },
-            { book: "Jean", chapter: 14, verse: 26, mg: "Fa ny Mpananatra, dia ny Fanahy Masina, Izay hirahin'ny Ray amin'ny anarako, Izy no hampianatra anareo ny zavatra rehetra sy hampiray ny sainareo amin'izay rehetra nolazaiko taminareo.", fr: "Mais le Consolateur, l'Esprit Saint, que le Père enverra en mon nom, vous enseignera toutes choses, et vous rappellera tout ce que je vous ai dit." },
-            { book: "Jean", chapter: 14, verse: 27, mg: "Fiadanana no avelako ho anareo, ny fiadanako no omeko anareo; tsy tahaka ny fanomen'izao tontolo izao no fanomeko anareo.", fr: "Je vous laisse la paix, je vous donne ma paix. Je ne vous donne pas comme le monde donne." },
-            { book: "Actes", chapter: 1, verse: 8, mg: "Fa hahazo hery ianareo amin'ny fiavian'ny Fanahy Masina aminareo, ary ho vavolombeloko...", fr: "Mais vous recevrez une puissance, le Saint-Esprit survenant sur vous, et vous serez mes témoins..." },
-            { book: "Romains", chapter: 8, verse: 14, mg: "Fa izay rehetra tarihin'ny Fanahin'Andriamanitra no zanak'Andriamanitra.", fr: "Car tous ceux qui sont conduits par l'Esprit de Dieu sont fils de Dieu." },
-            { book: "Romains", chapter: 8, verse: 26, mg: "Ary toy izany koa, ny Fanahy no manampy ny fahalementsika...", fr: "De même l'Esprit vient nous aider dans notre faiblesse par des soupirs inexprimables." }
-        ];
-
         // Built-in Reading Plans
         const defaultPlans = [
             {
@@ -1306,14 +1349,17 @@
         };
 
         // Render Markdown to HTML Helper
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
         function formatMarkdown(text) {
             if (!text) return "";
-            return text
-                .replace(/### (.*?)\n/g, '<h4>$1</h4>')
-                .replace(/> « (.*?) »/g, '<blockquote>« $1 »</blockquote>')
+            return escapeHtml(text)
+                .replace(/^### (.*?)$/gm, '<h4>$1</h4>')
+                .replace(/^> « (.*?) »$/gm, '<blockquote>« $1 »</blockquote>')
                 .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
                 .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                .replace(/• (.*?)\n/g, '<li>$1</li>')
+                .replace(/^• (.*?)$/gm, '<li>$1</li>')
                 .replace(/\n/g, '<br>');
         }
 
@@ -1796,28 +1842,21 @@
             }
         });
 
-        // Local Document Picker
+        // PDF: ouverture réelle dans le lecteur natif du navigateur ; EPUB: signaler la limite au lieu d'afficher un faux contenu.
         document.getElementById('localDocumentPicker').addEventListener('change', e => {
-            const file = e.target.files[0];
-            if (file) {
-                studyEBooks.unshift({
-                    id: `local_${Date.now()}`,
-                    title: file.name,
-                    author: "Document Importé",
-                    format: file.name.endsWith('.epub') ? 'EPUB' : 'PDF',
-                    category: "Étude Personnelle",
-                    chapters: [
-                        {
-                            title: `Lecture de ${file.name}`,
-                            content: `### Document chargé avec succès !\nFichier : **${file.name}** (${(file.size / 1024).toFixed(1)} Ko).\n\n• Document d'étude prêt pour la méditation.\n• Vous pouvez annoter vos réflexions dans les Notes de Sermon ou le Two-Way Journal.`
-                        }
-                    ]
-                });
-                activeBookIndex = 0;
-                activeChapterIndex = 0;
-                initReader();
-                alert(`Document "${file.name}" ouvert dans le lecteur !`);
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (file.size > 50 * 1024 * 1024) { alert("Fichier trop volumineux (limite 50 Mo)."); e.target.value = ""; return; }
+            if (file.name.toLowerCase().endsWith('.pdf')) {
+                const url = URL.createObjectURL(file);
+                const win = window.open(url, '_blank', 'noopener');
+                if (!win) alert("Autorisez l'ouverture d'un nouvel onglet pour consulter le PDF.");
+            } else if (file.name.toLowerCase().endsWith('.epub')) {
+                alert("La lecture EPUB intégrée nécessite un moteur EPUB dédié. Le fichier n'a pas été importé comme s'il était déjà lu.");
+            } else {
+                alert("Format non pris en charge ici. Utilisez l'import Word .docx ou un fichier PDF.");
             }
+            e.target.value = "";
         });
 
         // Render Teaching Media
@@ -1952,51 +1991,6 @@
                 renderPlans();
             }
         };
-
-        // ==========================================
-        // RENDER BIBLE
-        // ==========================================
-        let isParallel = false;
-        function renderBible() {
-            const book = document.getElementById('bibleBookSelect').value;
-            const chapter = parseInt(document.getElementById('bibleChapterSelect').value, 10);
-            const container = document.getElementById('bibleVersesContainer');
-
-            const verses = bibleVerses.filter(v => v.book === book && v.chapter === chapter);
-
-            if (verses.length === 0) {
-                container.innerHTML = `<p style="padding: 20px; color: var(--text-muted);">Aucun verset disponible.</p>`;
-                return;
-            }
-
-            container.innerHTML = verses.map(v => `
-                <div class="card" style="padding: 12px;">
-                    <div style="font-weight: 800; color: var(--primary); font-size: 0.85rem; margin-bottom: 4px;">${v.book} ${v.chapter}:${v.verse}</div>
-                    ${isParallel ? `
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                            <div>
-                                <small style="color: var(--secondary); font-weight: 700;">🇲🇬 BAIBOLY MALAGASY</small>
-                                <p style="font-size: 0.92rem; line-height: 1.5; margin-top: 2px;">${v.mg}</p>
-                            </div>
-                            <div>
-                                <small style="color: var(--primary); font-weight: 700;">🇫🇷 FRANÇAIS SEMEUR</small>
-                                <p style="font-size: 0.92rem; line-height: 1.5; margin-top: 2px;">${v.fr}</p>
-                            </div>
-                        </div>
-                    ` : `
-                        <p style="font-size: 0.95rem; line-height: 1.5;">${v.fr}</p>
-                        <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">🇲🇬 ${v.mg}</p>
-                    `}
-                </div>
-            `).join('');
-        }
-
-        document.getElementById('toggleParallelBibleBtn').addEventListener('click', () => {
-            isParallel = !isParallel;
-            renderBible();
-        });
-
-        // ==========================================
         // MODALS HANDLING
         // ==========================================
         window.closeModals = function() {
@@ -2219,30 +2213,228 @@
         document.getElementById('searchSermonsInput').addEventListener('input', renderSermons);
         document.getElementById('searchJournalInput').addEventListener('input', renderJournal);
         document.getElementById('searchPrayersInput').addEventListener('input', renderPrayers);
-
-        // Populate Bible dropdowns
-        const books = [...new Set(bibleVerses.map(v => v.book))];
-        const bookSel = document.getElementById('bibleBookSelect');
-        bookSel.innerHTML = books.map(b => `<option value="${b}">${b}</option>`).join('');
-
-        function updateBibleChapters() {
-            const b = bookSel.value;
-            const chapters = [...new Set(bibleVerses.filter(v => v.book === b).map(v => v.chapter))];
-            const chSel = document.getElementById('bibleChapterSelect');
-            chSel.innerHTML = chapters.map(c => `<option value="${c}">Chapitre ${c}</option>`).join('');
-            renderBible();
-        }
-
-        bookSel.addEventListener('change', updateBibleChapters);
-        document.getElementById('bibleChapterSelect').addEventListener('change', renderBible);
-
         // Initial setup
-        updateBibleChapters();
         renderSermons();
         renderJournal();
         renderPrayers();
         initReader();
         renderPlans();
+
+        // ===================== V1.10 EXTENSIONS =====================
+        const V110_KEYS = ['es_sermons','es_journal','es_prayers','es_custom_plans','es_completed_days','es_teaching_media','es_preaching_plans','es_imported_docs','es_strong_entries'];
+        const readStore = key => { try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : []; } catch (_) { return []; } };
+        let preachingPlans = readStore('es_preaching_plans');
+        let importedDocs = readStore('es_imported_docs');
+        let strongEntries = readStore('es_strong_entries');
+        let currentDocxFileName = '';
+
+        // Persist theme selection across sessions.
+        const savedTheme = localStorage.getItem('es_theme');
+        if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.setAttribute('data-theme', savedTheme);
+        document.getElementById('toggleThemeBtn').addEventListener('click', () => {
+            const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('es_theme', theme);
+        });
+
+        // Full backup of app-owned localStorage keys, including newly added modules.
+        document.getElementById('exportDataBtn').addEventListener('click', () => {
+            const data = {};
+            for (let i=0;i<localStorage.length;i++) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith('es_')) data[key] = localStorage.getItem(key);
+            }
+            const backup = { format:'ecole-saint-esprit-backup', version:2, exportedAt:new Date().toISOString(), data };
+            const blob = new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href=url; a.download='ecole-saint-esprit-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+            setTimeout(()=>URL.revokeObjectURL(url),1000);
+        });
+        document.getElementById('importDataBtn').addEventListener('click',()=>document.getElementById('backupImportPicker').click());
+        document.getElementById('backupImportPicker').addEventListener('change',async e=>{
+            const file=e.target.files && e.target.files[0]; if(!file)return;
+            try {
+                if(file.size>10*1024*1024) throw new Error('La sauvegarde dépasse 10 Mo.');
+                const parsed=JSON.parse(await file.text());
+                const payload=parsed && parsed.data && typeof parsed.data==='object' ? parsed.data : parsed;
+                const keys=Object.keys(payload).filter(k=>k.startsWith('es_'));
+                if(!keys.length) throw new Error('Aucune donnée École du Saint-Esprit reconnue dans ce fichier.');
+                if(!confirm('Restaurer '+keys.length+' catégories de données ? Les données locales correspondantes seront remplacées. Exportez une sauvegarde actuelle avant de continuer.')) return;
+                keys.forEach(k=>{const value=payload[k]; localStorage.setItem(k,typeof value==='string'?value:JSON.stringify(value));});
+                alert('Restauration terminée. L’application va se recharger.');
+                location.reload();
+            } catch(err) { alert('Restauration impossible : '+err.message); }
+            finally { e.target.value=''; }
+        });
+
+        // DOCX import: Mammoth is loaded on demand; no server receives the document.
+        function loadMammoth() {
+            if (window.mammoth) return Promise.resolve(window.mammoth);
+            return new Promise((resolve,reject)=>{
+                const script=document.createElement('script');
+                script.src='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js';
+                script.onload=()=>window.mammoth?resolve(window.mammoth):reject(new Error('Mammoth.js n’a pas pu être initialisé.'));
+                script.onerror=()=>reject(new Error('Connexion Internet requise au premier import DOCX (chargement de Mammoth.js).'));
+                document.head.appendChild(script);
+            });
+        }
+        const docxPicker=document.getElementById('docxPicker');
+        docxPicker.addEventListener('change',async e=>{
+            const file=e.target.files && e.target.files[0]; if(!file)return;
+            const status=document.getElementById('docxStatus');
+            try {
+                if(!file.name.toLowerCase().endsWith('.docx')) throw new Error('Sélectionnez un fichier .docx.');
+                if(file.size>15*1024*1024) throw new Error('Fichier trop volumineux (maximum 15 Mo).');
+                status.textContent='Lecture et extraction du document…';
+                const mammoth=await loadMammoth();
+                const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+                const extracted=(result.value||'').replace(/\r/g,'').trim();
+                if(!extracted) throw new Error('Aucun texte exploitable trouvé dans ce document.');
+                if(extracted.length>150000) throw new Error('Le document dépasse 150 000 caractères. Scindez-le avant import.');
+                currentDocxFileName=file.name;
+                document.getElementById('docxTitle').value=file.name.replace(/\.docx$/i,'');
+                document.getElementById('docxAuthor').value='';
+                document.getElementById('docxText').value=extracted;
+                document.getElementById('docxPreviewBox').style.display='block';
+                status.textContent='Extraction terminée ('+extracted.length.toLocaleString('fr-FR')+' caractères). Vérifiez le texte avant enregistrement.';
+            } catch(err) { status.textContent='Import impossible : '+err.message; }
+            finally { e.target.value=''; }
+        });
+        document.getElementById('docxCancelBtn').addEventListener('click',()=>{
+            document.getElementById('docxPreviewBox').style.display='none';
+            document.getElementById('docxText').value='';
+            currentDocxFileName='';
+            document.getElementById('docxStatus').textContent='Import annulé.';
+        });
+        function extractDocSections(text) {
+            const lines=text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+            const headings=lines.filter(x=>x.length<100 && (/^(résumé|introduction|conclusion|objectif|plan|points? clés|illustration|application|versets?|bibliographie|chapitre|partie)\b/i.test(x) || /^\d+[.)\s-]+/.test(x)));
+            return { summary:lines.slice(0,5).join('\n'), keyPoints:headings.slice(0,12).join('\n'), illustrations:lines.filter(x=>/illustration|exemple|témoignage/i.test(x)).slice(0,5).join('\n'), references:lines.filter(x=>/\b(?:Genèse|Exode|Psaume|Proverbes|Matthieu|Marc|Luc|Jean|Romains|Corinthiens|Galates|Éphésiens|Philippiens|Hébreux|Apocalypse)\b/i.test(x)).slice(0,20).join('\n') };
+        }
+        document.getElementById('docxSaveBtn').addEventListener('click',()=>{
+            const title=document.getElementById('docxTitle').value.trim();
+            const textValue=document.getElementById('docxText').value.trim();
+            const author=document.getElementById('docxAuthor').value.trim();
+            const target=document.getElementById('docxTarget').value;
+            if(!title || !textValue) { alert('Le titre et le texte extrait sont obligatoires.'); return; }
+            const sections=extractDocSections(textValue);
+            const record={id:'doc_'+Date.now(),title,author,sourceFile:currentDocxFileName,format:'DOCX',category:'Étude personnelle',content:textValue,summary:sections.summary,keyPoints:sections.keyPoints,illustrations:sections.illustrations,references:sections.references,createdAt:new Date().toISOString()};
+            if(target==='library'||target==='both') { importedDocs.unshift(record); localStorage.setItem('es_imported_docs',JSON.stringify(importedDocs)); }
+            if(target==='preaching'||target==='both') {
+                preachingPlans.unshift({id:'docplan_'+Date.now(),title,passage:sections.references.split('\n')[0]||'Référence à préciser',objective:sections.summary,outline:sections.keyPoints||textValue.slice(0,2500),source:'DOCX',createdAt:new Date().toISOString()});
+                localStorage.setItem('es_preaching_plans',JSON.stringify(preachingPlans));
+                renderPreachingPlans();
+            }
+            renderImportedDocs();
+            document.getElementById('docxPreviewBox').style.display='none';
+            document.getElementById('docxStatus').textContent='Document enregistré localement. Vérifiez les champs structurés : ils sont proposés automatiquement à partir des titres et du texte.';
+            currentDocxFileName='';
+        });
+        function renderImportedDocs() {
+            const host=document.getElementById('importedDocsList');
+            if(!importedDocs.length){host.innerHTML='<p style="font-size:.82rem;color:var(--text-muted);">Aucun document importé.</p>';return;}
+            host.innerHTML=importedDocs.map(d=>'<article class="card"><strong>'+escapeHtml(d.title)+'</strong><p style="font-size:.78rem;color:var(--text-muted);">'+escapeHtml(d.author||'Auteur non renseigné')+' • '+escapeHtml(d.sourceFile||'DOCX')+'</p><p style="font-size:.84rem;margin:6px 0;">'+escapeHtml(d.summary||'')+'</p><details><summary>Afficher le texte et les éléments extraits</summary><p style="white-space:pre-wrap;font-size:.82rem;margin-top:8px;">'+escapeHtml(d.content)+'</p></details><button class="btn btn-danger" style="margin-top:8px;" onclick="deleteImportedDoc(\''+escapeHtml(d.id)+'\')">Supprimer</button></article>').join('');
+        }
+        window.deleteImportedDoc=id=>{
+            if(!confirm('Supprimer ce document importé ?'))return;
+            importedDocs=importedDocs.filter(d=>d.id!==id);localStorage.setItem('es_imported_docs',JSON.stringify(importedDocs));renderImportedDocs();
+        };
+
+        // Preaching plan generator: structured template, based only on user-entered references.
+        let currentGeneratedPlan=null;
+        document.getElementById('generatePreachingBtn').addEventListener('click',()=>{
+            const theme=document.getElementById('preachTheme').value.trim();
+            const passage=document.getElementById('preachPassage').value.trim();
+            if(!theme||!passage){alert('Renseignez le thème et le passage biblique principal.');return;}
+            const duration=Number(document.getElementById('preachDuration').value);
+            const style=document.getElementById('preachStyle').value;
+            const audience=document.getElementById('preachAudience').value;
+            const goal=document.getElementById('preachGoal').value.trim()||'Faire comprendre le passage et conduire à une application concrète.';
+            const plan={id:'preach_'+Date.now(),title:theme,passage,objective:goal,audience,duration,style,outline:[
+                'Introduction : contexte du passage, question centrale et objectif du message.',
+                'I. Observation : que dit réellement le texte ? Relever les mots, répétitions, acteurs et structure.',
+                'II. Interprétation : expliquer le sens dans son contexte littéraire et historique.',
+                'III. Vérité centrale : formuler en une phrase le principe biblique soutenu par le passage.',
+                'IV. Application : décliner des applications concrètes et adaptées au public.',
+                'Conclusion : récapituler, appeler à une réponse et proposer une prière.'
+            ],createdAt:new Date().toISOString()};
+            if(style==='thematic')plan.outline=['Introduction : présenter le thème et la question directrice.','I. Définir le thème à partir du passage principal.','II. Développer les axes bibliques et leurs liens contextuels.','III. Examiner les implications pour la foi et la vie quotidienne.','Conclusion : synthèse, réponse et prière.'];
+            if(style==='inductive')plan.outline=['Observation : noter ce que le texte affirme, répète et oppose.','Interprétation : rechercher le sens à partir du contexte.','Formulation : dégager le principe central du passage.','Application : répondre à la question « que dois-je changer ? ».','Conclusion : engagement et prière.'];
+            if(style==='evangelistic')plan.outline=['Introduction : rejoindre les questions et besoins de l’auditoire.','Le problème humain présenté par le texte.','La réponse et la grâce de Dieu dans le passage.','L’appel à la foi et à une réponse personnelle.','Conclusion : invitation, accompagnement et prière.'];
+            currentGeneratedPlan=plan;
+            document.getElementById('preachingPreview').innerHTML='<h3>'+escapeHtml(plan.title)+'</h3><p><strong>Passage :</strong> '+escapeHtml(plan.passage)+' • <strong>Public :</strong> '+escapeHtml(audience)+' • <strong>Durée :</strong> '+duration+' min</p><p><strong>Objectif :</strong> '+escapeHtml(goal)+'</p><ol>'+plan.outline.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')+'</ol><p style="font-size:.8rem;color:var(--text-muted);">Trame méthodologique à vérifier avec le texte biblique et votre tradition d’interprétation.</p>';
+            document.getElementById('preachingPreviewCard').style.display='block';
+        });
+        document.getElementById('clearPreachingBtn').addEventListener('click',()=>{
+            ['preachTheme','preachPassage','preachGoal'].forEach(id=>document.getElementById(id).value='');
+            currentGeneratedPlan=null;document.getElementById('preachingPreviewCard').style.display='none';
+        });
+        document.getElementById('savePreachingBtn').addEventListener('click',()=>{
+            if(!currentGeneratedPlan)return;
+            preachingPlans.unshift(currentGeneratedPlan);localStorage.setItem('es_preaching_plans',JSON.stringify(preachingPlans));
+            sermons.unshift({id:Date.now(),title:currentGeneratedPlan.title,preacher:'À compléter',category:'Prédication',scriptureRef:currentGeneratedPlan.passage,content:currentGeneratedPlan.outline.join('\n'),keyTakeaways:currentGeneratedPlan.objective,tags:'Prédication',dateMillis:Date.now()});
+            localStorage.setItem('es_sermons',JSON.stringify(sermons));renderPreachingPlans();renderSermons();
+            alert('Plan enregistré dans Prédication et ajouté aux notes de sermon.');
+        });
+        function renderPreachingPlans(){
+            const host=document.getElementById('preachingSavedList');
+            if(!preachingPlans.length){host.innerHTML='<p style="font-size:.82rem;color:var(--text-muted);">Aucun plan enregistré.</p>';return;}
+            host.innerHTML=preachingPlans.map(p=>'<article class="card"><strong>'+escapeHtml(p.title)+'</strong><p style="font-size:.8rem;color:var(--text-muted);">'+escapeHtml(p.passage||'Référence à préciser')+' • '+escapeHtml(p.source||'Plan créé')+'</p><p style="white-space:pre-wrap;font-size:.84rem;margin-top:6px;">'+escapeHtml(Array.isArray(p.outline)?p.outline.join('\n'):p.outline||'')+'</p><button class="btn btn-danger" onclick="deletePreachingPlan(\''+escapeHtml(p.id)+'\')">Supprimer</button></article>').join('');
+        }
+        window.deletePreachingPlan=id=>{
+            if(!confirm('Supprimer ce plan ?'))return;
+            preachingPlans=preachingPlans.filter(p=>p.id!==id);localStorage.setItem('es_preaching_plans',JSON.stringify(preachingPlans));renderPreachingPlans();
+        };
+
+        // Strong lexicon import. Expected fields: strong/code, lemma, transliteration, definition/gloss, language.
+        function parseCsvRows(text){
+            const rows=[];let row=[],cell='',quoted=false;
+            for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++;}else if(c==='"'){quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell='';}else cell+=c;}
+            row.push(cell);if(row.some(v=>v.trim()))rows.push(row);return rows;
+        }
+        function normalizeStrong(raw){
+            return {id:String(raw.strong||raw.code||raw.number||raw.id||'').trim(),lemma:String(raw.lemma||raw.word||raw.original||'').trim(),transliteration:String(raw.transliteration||raw.translit||'').trim(),definition:String(raw.definition||raw.gloss||raw.meaning||raw.description||'').trim(),language:String(raw.language||raw.lang||(/^[GH]/i.test(String(raw.strong||raw.code||''))?'grec':'')).trim()};
+        }
+        document.getElementById('strongFilePicker').addEventListener('change',async e=>{
+            const file=e.target.files&&e.target.files[0];if(!file)return;
+            try{
+                if(file.size>20*1024*1024)throw new Error('Fichier supérieur à 20 Mo.');
+                let rows;
+                if(file.name.toLowerCase().endsWith('.json')){const parsed=JSON.parse(await file.text());rows=Array.isArray(parsed)?parsed:(parsed.entries||parsed.words||[]);}
+                else{const raw=parseCsvRows(await file.text());if(raw.length<2)throw new Error('CSV vide ou sans ligne de données.');const headers=raw.shift().map(h=>h.trim().toLowerCase());rows=raw.map(row=>Object.fromEntries(headers.map((h,i)=>[h,row[i]||''])));}
+                if(!Array.isArray(rows)||!rows.length)throw new Error('Aucune entrée trouvée. JSON attendu : tableau ou propriété entries.');
+                const normalized=rows.map(normalizeStrong).filter(x=>x.id&&x.lemma&&x.definition);
+                if(!normalized.length)throw new Error('Colonnes requises non reconnues : strong/code, lemma, definition/gloss.');
+                const byId=new Map(strongEntries.map(x=>[x.id,x]));normalized.forEach(x=>byId.set(x.id,x));strongEntries=[...byId.values()];
+                localStorage.setItem('es_strong_entries',JSON.stringify(strongEntries));
+                document.getElementById('strongImportStatus').textContent=normalized.length+' entrée(s) importée(s), '+strongEntries.length+' au total. Doublons par code remplacés.';
+                renderStrongEntries();
+            }catch(err){document.getElementById('strongImportStatus').textContent='Import refusé : '+err.message;}
+            finally{e.target.value='';}
+        });
+        function renderStrongEntries(){
+            const query=document.getElementById('strongSearch').value.trim().toLocaleLowerCase();
+            const filtered=strongEntries.filter(x=>[x.id,x.lemma,x.transliteration,x.definition,x.language].join(' ').toLocaleLowerCase().includes(query)).slice(0,300);
+            const host=document.getElementById('strongResults');
+            if(!filtered.length){host.innerHTML='<p style="font-size:.82rem;color:var(--text-muted);">'+(strongEntries.length?'Aucun résultat.':'Importez un lexique Strong autorisé au format CSV ou JSON.')+'</p>';return;}
+            host.innerHTML=filtered.map(x=>'<article class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><strong>'+escapeHtml(x.id)+'</strong><span class="chip">'+escapeHtml(x.language)+'</span><strong>'+escapeHtml(x.lemma)+'</strong></div><p style="font-size:.82rem;color:var(--text-muted);">'+escapeHtml(x.transliteration)+'</p><p style="font-size:.88rem;margin-top:4px;">'+escapeHtml(x.definition)+'</p></article>').join('');
+            if(strongEntries.length>300){const note=document.createElement('p');note.textContent='Affichage limité aux 300 premiers résultats. Affinez la recherche.';note.style.fontSize='.78rem';host.appendChild(note);}
+        }
+        document.getElementById('strongSearch').addEventListener('input',renderStrongEntries);
+        document.getElementById('strongExportBtn').addEventListener('click',()=>{
+            const blob=new Blob([JSON.stringify({format:'strong-lexicon',version:1,entries:strongEntries},null,2)],{type:'application/json'});
+            const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='lexique-strong-personnel.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        });
+        document.getElementById('strongClearBtn').addEventListener('click',()=>{
+            if(!strongEntries.length)return;
+            if(!confirm('Supprimer toutes les entrées du lexique Strong local ? Cette action est irréversible sans sauvegarde.'))return;
+            strongEntries=[];localStorage.setItem('es_strong_entries','[]');renderStrongEntries();document.getElementById('strongImportStatus').textContent='Lexique vidé.';
+        });
+        renderImportedDocs();
+        renderPreachingPlans();
+        renderStrongEntries();
+        // =================== END V1.10 EXTENSIONS ===================
+
     </script>
 </body>
 </html>
