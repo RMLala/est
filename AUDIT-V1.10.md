@@ -12,6 +12,7 @@ Base de travail : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 - Suppression de l’onglet, de l’écran et des handlers de lecture Bible. Les données bibliques de démonstration associées ont également été retirées du HTML.
 - Ajout d’un atelier « Prédication » : thème, passage fourni par l’utilisateur, objectif, public, durée, approche homilétique, génération d’une trame, aperçu et sauvegarde locale ; le plan sauvegardé est aussi ajouté aux notes de sermon.
 - Ajout d’un espace « Lexique Strong » : recherche, import JSON/CSV, normalisation des champs, remplacement des doublons par code, export JSON et suppression avec confirmation. Aucun lexique propriétaire n’est inclus artificiellement.
+- Ajout dans Android d’un import Strong CSV/JSON avec aperçu, validation des champs et exclusion des codes déjà présents avant insertion dans Room.
 - Ajout d’un import DOCX : extraction via Mammoth.js chargé à la demande, limite de taille, aperçu modifiable, puis classement local en Bibliothèque et/ou Prédication. La première extraction nécessite Internet pour charger la bibliothèque ; le document est traité dans le navigateur et n’est pas envoyé à un serveur.
 - Correction du faux import PDF/EPUB : le PDF est ouvert avec le lecteur natif du navigateur ; l’EPUB n’est plus présenté comme importé dans un lecteur qui n’en extrait pas le contenu.
 - Ajout de la restauration JSON avec validation, confirmation avant remplacement et rechargement.
@@ -44,6 +45,7 @@ Base de travail : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 - Le lecteur EPUB intégré n’est pas encore opérationnel ; l’application ne doit pas prétendre avoir importé le contenu d’un EPUB lorsqu’elle ne sait pas l’extraire.
 - L’enregistrement audio HTML utilise encore des URL Blob qui ne sont pas persistantes après fermeture ; une migration vers IndexedDB est recommandée.
 - L’import DOCX HTML charge Mammoth.js depuis un CDN au premier usage ; sans connexion initiale, l’import DOCX ne peut pas démarrer. Les données déjà enregistrées restent locales.
+- L’import Strong Android, comme le HTML, ne distribue pas de corpus externe : il nécessite un fichier CSV/JSON que l’utilisateur est autorisé à importer.
 - L’IA connectée est volontairement désactivée côté client jusqu’au déploiement d’un backend sécurisé. Aucun endpoint IA ni schéma de jeton AppForge n’a été fourni/validé dans cette branche.
 - La synchronisation Cloud réelle n’est pas disponible ; l’application affiche désormais cet état honnêtement. L’intégration licence/jeton/Cloud AppForge V3 n’est pas encore réalisée : les routes sont connues, mais le contrat des corps de requête/réponse et le déploiement Worker doivent être vérifiés avant d’écrire le client.
 - Le contenu extrait d’un document Word est proposé à l’utilisateur, mais la qualité des champs structurés doit être contrôlée avant validation. Le HTML propose Bibliothèque et/ou Prédication ; Android enregistre actuellement la fiche dans Bibliothèque.
