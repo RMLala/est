@@ -48,19 +48,7 @@ class AppRepository(private val database: AppDatabase) {
     val twoWayJournalEntries: Flow<List<TwoWayJournalEntry>> = database.twoWayJournalDao().getAllEntries()
     val customReadingPlans: Flow<List<CustomReadingPlanEntity>> = database.customReadingPlanDao().getAllPlans()
 
-    private val _studentProfile = MutableStateFlow(
-        StudentProfile(
-            studentName = "Pasteur & Disciple Étudiant",
-            email = "ecole.saintesprit@gmail.com",
-            studyStreakDays = 18,
-            notesCount = 14,
-            preachingsCount = 5,
-            booksCount = 8,
-            answeredPrayersCount = 7,
-            isGoogleSynced = true,
-            lastSyncTime = "Aujourd'hui à " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-        )
-    )
+    private val _studentProfile = MutableStateFlow(StudentProfile())
     val studentProfile = _studentProfile.asStateFlow()
 
     // Notes
@@ -255,19 +243,19 @@ class AppRepository(private val database: AppDatabase) {
         database.verseBookmarkDao().deleteByCoordinates(book, chapter, verse)
     }
 
-    // Sync trigger
+    // Cloud sync is intentionally reported as unavailable until an authenticated remote transfer exists.
+    // Local Room writes continue normally; never display a successful sync without server confirmation.
     fun triggerAutoSync() {
-        val timeStr = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
         _studentProfile.value = _studentProfile.value.copy(
-            lastSyncTime = "À l'instant ($timeStr)",
-            isGoogleSynced = true
+            lastSyncTime = "Enregistré localement • Cloud non configuré",
+            isGoogleSynced = false
         )
     }
 
     fun toggleGoogleSync(enabled: Boolean) {
         _studentProfile.value = _studentProfile.value.copy(
-            isGoogleSynced = enabled,
-            lastSyncTime = if (enabled) "Synchronisé à " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()) else "Désactivé"
+            isGoogleSynced = false,
+            lastSyncTime = if (enabled) "Cloud indisponible : connexion sécurisée à configurer" else "Synchronisation Cloud désactivée"
         )
     }
 

@@ -152,13 +152,13 @@ data class TestimonyEntity(
 )
 
 data class StudentProfile(
-    val studentName: String = "Disciple du Saint-Esprit",
-    val email: String = "etudiant.bible@gmail.com",
-    val studyStreakDays: Int = 18,
-    val notesCount: Int = 12,
-    val preachingsCount: Int = 4,
-    val booksCount: Int = 8,
-    val answeredPrayersCount: Int = 6,
-    val isGoogleSynced: Boolean = true,
-    val lastSyncTime: String = "Aujourd'hui à 11:45"
+    val studentName: String = "Profil local",
+    val email: String = "Données conservées sur cet appareil",
+    val studyStreakDays: Int = 0,
+    val notesCount: Int = 0,
+    val preachingsCount: Int = 0,
+    val booksCount: Int = 0,
+    val answeredPrayersCount: Int = 0,
+    val isGoogleSynced: Boolean = false,
+    val lastSyncTime: String = "Cloud non connecté"
 )

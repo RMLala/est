@@ -1,16 +1,8 @@
 package com.example.data.ai
 
-import com.example.BuildConfig
 import com.example.data.localization.AppLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
-import org.json.JSONObject
-import java.util.concurrent.TimeUnit
 
 data class ChatMessage(
     val id: String = java.util.UUID.randomUUID().toString(),
@@ -25,113 +17,19 @@ enum class MessageSender {
 
 object GeminiAssistantService {
 
-    private const val MODEL_NAME = "gemini-2.5-flash"
-    private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
-
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(60, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .writeTimeout(60, TimeUnit.SECONDS)
-        .build()
-
     suspend fun generateAssistantResponse(
         history: List<ChatMessage>,
         userPrompt: String,
         language: AppLanguage
     ): String = withContext(Dispatchers.IO) {
-        val apiKey = BuildConfig.GEMINI_API_KEY
-
-        val isRealKey = apiKey.isNotBlank() &&
-                apiKey != "MY_GEMINI_API_KEY" &&
-                !apiKey.startsWith("YOUR_")
-
-        if (!isRealKey) {
-            // Provide high-quality spiritual & exegetical fallback
-            return@withContext generateLocalSpiritualFallback(userPrompt, language)
-        }
-
-        try {
-            val systemInstruction = if (language == AppLanguage.MALAGASY) {
-                """
-                Ianao dia Mpanolo-tsaina ara-panahy sy mpampianatra teolojika ao amin'ny 'Sekolin'ny Fanahy Masina'.
-                Mpanampy mahatoky ho an'ny mpianatra Baiboly, mpitory filazantsara ary mpivavaka ianao.
-                Mahay mandinika ny teny fototra Grika sy Hebreo ianao, mahay manolotra drafitra toriteny voarafitra tsara (Homilétique),
-                manentana amin'ny fiekem-pinoana velona ary mitarika amin'ny vavaka mafana ao amin'ny Fanahy Masina.
-                Valio amin'ny fiteny Malagasy manan-kaja, feno fahasoavana sy herin'ny Soratra Masina ny fanontaniana rehetra.
-                """.trimIndent()
-            } else {
-                """
-                Vous êtes un Conseiller Spirituel et Théologien oint de l'« École du Saint Esprit ».
-                Vous assistez les étudiants bibliques, prédicateurs et croyants avec :
-                1. Des exégèses profondes (racines hébraïques et grecques de la Septante et du Nouveau Testament).
-                2. Des plans de prédication homilétiques structurés et christocentriques.
-                3. Des prières inspirées par l'Esprit et des proclamations de foi vivante.
-                Répondez avec révélation, clarté biblique et onction du Saint-Esprit en français soutenu et chaleureux.
-                """.trimIndent()
-            }
-
-            val requestJson = JSONObject().apply {
-                val contentsArray = JSONArray()
-
-                // Add past 4 messages for context
-                history.takeLast(4).forEach { msg ->
-                    val role = if (msg.sender == MessageSender.USER) "user" else "model"
-                    contentsArray.put(JSONObject().apply {
-                        put("role", role)
-                        put("parts", JSONArray().put(JSONObject().put("text", msg.text)))
-                    })
-                }
-
-                // Add current prompt
-                contentsArray.put(JSONObject().apply {
-                    put("role", "user")
-                    put("parts", JSONArray().put(JSONObject().put("text", userPrompt)))
-                })
-
-                put("contents", contentsArray)
-
-                put("systemInstruction", JSONObject().apply {
-                    put("parts", JSONArray().put(JSONObject().put("text", systemInstruction)))
-                })
-
-                put("generationConfig", JSONObject().apply {
-                    put("temperature", 0.7)
-                    put("topP", 0.95)
-                    put("topK", 40)
-                })
-            }
-
-            val url = "$BASE_URL/$MODEL_NAME:generateContent?key=$apiKey"
-            val requestBody = requestJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
-
-            val request = Request.Builder()
-                .url(url)
-                .post(requestBody)
-                .build()
-
-            val response = client.newCall(request).execute()
-            val responseBody = response.body?.string()
-
-            if (response.isSuccessful && !responseBody.isNullOrBlank()) {
-                val json = JSONObject(responseBody)
-                val candidates = json.optJSONArray("candidates")
-                if (candidates != null && candidates.length() > 0) {
-                    val firstCandidate = candidates.getJSONObject(0)
-                    val contentObj = firstCandidate.optJSONObject("content")
-                    val parts = contentObj?.optJSONArray("parts")
-                    if (parts != null && parts.length() > 0) {
-                        val text = parts.getJSONObject(0).optString("text")
-                        if (text.isNotBlank()) {
-                            return@withContext text
-                        }
-                    }
-                }
-            }
-
-            // Fallback if API returned error or empty
-            generateLocalSpiritualFallback(userPrompt, language)
-        } catch (e: Exception) {
-            generateLocalSpiritualFallback(userPrompt, language)
+        // IMPORTANT: no Gemini key is embedded in the APK and no direct Google API call is made
+        // from the client. Until a server-side proxy with authenticated access is deployed,
+        // return a transparent local study template rather than exposing a provider secret.
+        val localAnswer = generateLocalSpiritualFallback(userPrompt, language)
+        if (language == AppLanguage.MALAGASY) {
+            "Fomba eo an-toerana (tsy mbola mifandray amin'ny IA lavitra) — hamarino amin'ny Soratra Masina sy loharano azo itokisana ny valiny.\\n\\n" + localAnswer
+        } else {
+            "Mode local : l’assistant IA connecté n’est pas encore configuré. Vérifiez les références et l’interprétation dans le texte biblique.\n\n" + localAnswer
         }
     }
 

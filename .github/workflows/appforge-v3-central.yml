@@ -1,12 +1,75 @@
 name: AppForge V3 central compliance
+
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
-    branches: [main]
+    branches: [main, dev/ecole-saint-esprit-v1.10-20261205]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  v3-evidence:
-    uses: RMLala/android-template/.github/workflows/appforge-v3-reusable.yml@main
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit V3 source and publish evidence
+        env:
+          SOURCE_DIR: .
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, json
+          root = pathlib.Path(os.environ['SOURCE_DIR']).resolve()
+          if not root.is_dir():
+              raise SystemExit('Invalid source directory')
+          skip = {'.git', 'node_modules', 'build', 'dist', '.gradle', '.next', 'coverage'}
+          suffix = {'.js', '.ts', '.tsx', '.jsx', '.kt', '.java', '.html', '.json', '.xml', '.yml', '.yaml'}
+          patterns = {
+              'drive_oauth': r'drive\.googleapis\.com|googleapis\.com/auth/drive|GoogleSignIn',
+              'pwa_registration': r'serviceWorker\.register|navigator\.serviceWorker\.register',
+              'possible_secret': r'ghp_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{25,}',
+              'about_version_history': r'Historique des versions|Version history',
+          }
+          findings = []
+          scanned = 0
+          for path in root.rglob('*'):
+              if not path.is_file() or path.suffix.lower() not in suffix:
+                  continue
+              if any(part in skip for part in path.relative_to(root).parts) or path.stat().st_size > 1_000_000:
+                  continue
+              scanned += 1
+              try:
+                  data = path.read_text(encoding='utf-8', errors='replace')
+              except OSError:
+                  continue
+              for name, pattern in patterns.items():
+                  if re.search(pattern, data, re.I):
+                      findings.append({'check': name, 'file': str(path.relative_to(root))})
+          blocking = [item for item in findings if item['check'] == 'possible_secret']
+          report = {
+              'standard': 'APPFORGE-STANDARD-V3',
+              'files_scanned': scanned,
+              'blocking_findings': blocking,
+              'review_flags': [item for item in findings if item['check'] != 'possible_secret'],
+              'runtime_verified': False,
+              'passed': not blocking
+          }
+          pathlib.Path('appforge-v3-audit.json').write_text(json.dumps(report, indent=2, ensure_ascii=False))
+          summary = ['# AppForge V3 — evidence report', f'Files scanned: {scanned}', f'Blocking: {len(blocking)}; advisory: {len(report["review_flags"])}', '', '## Review flags']
+          summary += [f"- {item['check']}: `{item['file']}`" for item in findings] or ['- No static flags']
+          summary += ['', '## Not verified by this gate', '- Biometric/PIN runtime, native Drive sharing, encryption and restore', '- Cloudflare D1 sync, licenses and revocation', '- Launcher icon quality, signed APK artifacts, functional UX', '- A green workflow does not mean full V3 compliance']
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as output:
+              output.write('\n'.join(summary) + '\n')
+          print(json.dumps(report, ensure_ascii=False))
+          if blocking:
+              raise SystemExit('V3 blocked: possible embedded credentials found; remove and rotate exposed credentials')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appforge-v3-static-audit
+          path: appforge-v3-audit.json
+          retention-days: 30
