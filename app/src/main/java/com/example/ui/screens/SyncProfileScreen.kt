@@ -78,7 +78,53 @@ fun SyncProfileScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Google Account & Cloud Sync Card
+        // AppForge V3 — Individual / Offline-first mode. No remote status is implied.
+        item {
+            ElevatedCard(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)),
+                modifier = Modifier.fillMaxWidth().testTag("individual_mode_v3_card")
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.AccountCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Mode individuel", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Spacer(modifier = Modifier.weight(1f))
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                "Local",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                    Text(
+                        "Votre espace personnel fonctionne sans compte métier ni organisation partagée. Vos notes, prières, études et préparations restent enregistrées sur cet appareil.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text("Mode hors ligne : disponible pour les données locales", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        "AppForge V3 : contrôle de licence serveur et Cloud en attente d’intégration du contrat Worker. Aucune synchronisation distante n’est déclarée active.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // 1. Cloud status card — currently informational; no Google account or sync is simulated.
         item {
             ElevatedCard(
                 shape = RoundedCornerShape(16.dp),
