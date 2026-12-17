@@ -106,9 +106,13 @@ Ces artefacts sont antérieurs aux changements fonctionnels et de sécurité dé
 La branche contient désormais un lot fonctionnel HTML significatif et plusieurs corrections de sécurité/intégrité Android. Les jobs CI HTML et Android API29 Release sont réussis sur le dernier commit. La V1.10 ne doit toutefois pas être déclarée entièrement terminée avant les tests interactifs HTML, l’installation Android API29 réelle, la vérification indépendante de la signature, et la livraison des fonctions AppForge V3 runtime. Le backend IA, la synchronisation Cloud réelle et les tests appareil restent des dépendances explicitement ouvertes.
 
 
-## 8. Dernière évolution du mode individuel
+## 8. Dernière évolution du mode individuel et livraison CI
 
-- Commit : `a8eb2b1694a1975e65fb71ae0e940d17bde9b3ab`.
-- Écran Profil : ajout d'une carte explicite « Mode individuel » (local, Offline-First) et d'un avertissement indiquant que le contrôle de licence serveur et le Cloud V3 restent en attente du contrat Worker.
-- Cette modification d'interface n'est pas une validation runtime du Worker et ne modifie pas les données Room.
-- Prochaine preuve attendue : CI HTML + APK API29 Release sur ce commit, puis tests de non-régression et intégration du contrat Worker officiel.
+- Commit vérifié : `c6a935e25d360c1b5738d566c997dbcac70a0b77`.
+- Écran Profil : carte « Mode individuel » (local, Offline-First) et avertissement explicite : licence serveur et Cloud V3 en attente du contrat Worker officiel.
+- Workflow `50117593237` : HTML autonome et Android Release API29 terminés avec succès sur ce commit.
+- Artefact APK : `ecole-saint-esprit-android-api29-release`, SHA-256 `80d228e355e5dcba1259abcd6fb1234fd528970cf5730fc01cb04f588b64fe04`.
+- Artefact HTML : `ecole-saint-esprit-html-standalone`, SHA-256 `7ff3c0978f768cdd84e2226b8209a172c2a3329db61494b74d38a44076fb46c5`.
+- Le build CI réussi ne prouve ni l'installation sur un appareil, ni la vérification indépendante de la signature, ni le fonctionnement du Worker.
+- Défaut HTML restant confirmé à corriger : les enregistrements audio utilisent des Blob URL stockées dans localStorage ; ces URL ne sont pas persistantes après rechargement. Il faut stocker les Blob dans IndexedDB et les intégrer aux sauvegardes/restaurations.
+- La PR #2 reste ouverte et en brouillon ; aucune fusion. La branche `main` n'a pas été modifiée.
