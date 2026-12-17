@@ -1,4 +1,4 @@
-# École du Saint-Esprit — audit de reprise V1.10
+# École du Saint-Esprit — audit de reprise V1.10 / AppForge V3.1
 
 Date de mise à jour : 6 décembre 2026  
 Dépôt : `RMLala/est`  
@@ -51,13 +51,28 @@ Base de travail : `main` — commit `4792db04c68cbd91babd137283bcec6e21109e9f`
 - La synchronisation Cloud réelle n’est pas disponible ; l’application affiche désormais cet état honnêtement. L’intégration licence/jeton/Cloud AppForge V3 n’est pas encore réalisée : les routes sont connues, mais le contrat des corps de requête/réponse et le déploiement Worker doivent être vérifiés avant d’écrire le client.
 - Le contenu extrait d’un document Word est proposé à l’utilisateur, mais la qualité des champs structurés doit être contrôlée avant validation. Le HTML propose Bibliothèque et/ou Prédication ; Android enregistre actuellement la fiche dans Bibliothèque uniquement. Le HTML propose Bibliothèque et/ou Prédication ; Android enregistre actuellement la fiche dans Bibliothèque.
 
-## 4. Conformité AppForge V3 — écarts restants
+## 4. Mode individuel — mise à jour AppForge V3.1
 
-Le standard transversal V3 s’applique aussi à cette application. Les éléments suivants ne sont pas encore livrés et ne doivent pas être considérés comme acquis :
+### Comportement produit retenu
+- Mode individuel par défaut : un espace personnel sur un seul appareil, sans compte métier, organisation partagée, invitation ni RBAC multi-utilisateur.
+- Offline-first : les données métier restent stockées localement et les fonctions locales ne dépendent pas de la disponibilité du Worker.
+- Cloud facultatif : aucune synchronisation distante ne doit être annoncée tant que le contrôle serveur, le jeton Cloud et le transfert n'ont pas réellement réussi.
+- La sauvegarde/export utilisateur reste distincte de la synchronisation AppForge Cloud.
+- L'écran Profil affiche désormais une carte « Mode individuel » et précise explicitement que le contrôle de licence serveur et le Cloud V3 ne sont pas encore connectés. Le statut ne prétend donc pas que l'application est certifiée V3 runtime.
+
+### Écart technique bloquant avant activation V3
+Le contrat public du Worker (corps des requêtes, champs de réponse, signature/validation des réponses, format du jeton, erreurs et mécanisme d'identification d'installation) n'est pas disponible dans le dépôt et l'endpoint `/v1/config` n'a pas pu être consulté depuis l'environnement de vérification. Les routes seules ne suffisent pas à écrire un client sûr. L'intégration réseau n'est donc pas inventée : il faut récupérer le contrat Worker officiel ou un exemple réel de requêtes/réponses avant d'implémenter l'activation, le contrôle périodique et le Cloud.
+
+### Référence normative
+Le standard `APPFORGE-STANDARD-V3.md` est maintenant en révision V3.1 : l'essai standard est de 7 jours (168 heures), et non 72 heures. La durée et l'expiration doivent être décidées côté serveur ; le client ne doit jamais prolonger ou simuler une licence.
+
+## 5. Conformité AppForge V3.1 — écarts restants
+
+Le standard transversal AppForge V3.1 s’applique aussi à cette application. Les éléments suivants ne sont pas encore livrés et ne doivent pas être considérés comme acquis :
 
 - Activation et contrôle de licence via le Worker central, y compris vérification `POST /v1/status` au lancement, au retour au premier plan et après reconnexion.
 - Émission/renouvellement du jeton Cloud lié à la licence et à l’installation, puis synchronisation Cloudflare D1 réelle avec gestion de révision/conflits, quotas, révocation et reprise réseau.
-- Le Worker retenu est `https://appforge-license-api.lalainaadclick.workers.dev`. Le standard donne les routes, mais le schéma complet des réponses signées et du jeton n’est pas présent dans le dépôt. Il faut confirmer le contrat officiel avant d’écrire une intégration client non spéculative.
+- Le Worker retenu est `https://appforge-license-api.lalainaadclick.workers.dev`. Le standard donne les routes, mais le schéma complet des requêtes/réponses, la validation du jeton et l'identification de l'installation ne sont pas présents dans le dépôt. Il faut confirmer le contrat officiel avant d’écrire une intégration client non spéculative.
 - PIN obligatoire, biométrie prioritaire et stockage sécurisé des secrets côté Android.
 - Page « À propos & Support » conforme : identité AppForge Studio, Made in Madagascar, support, édition, version, état réel de licence/cloud, FAQ, diagnostic avec consentement, confidentialité et CGU.
 - Sauvegarde/restauration locale et partage natif Android vers Google Drive, avec confirmation, intégrité et chiffrement facultatif. Drive ne doit pas être présenté comme une synchronisation automatique.
@@ -89,3 +104,11 @@ Ces artefacts sont antérieurs aux changements fonctionnels et de sécurité dé
 ## 7. Conclusion
 
 La branche contient désormais un lot fonctionnel HTML significatif et plusieurs corrections de sécurité/intégrité Android. Les jobs CI HTML et Android API29 Release sont réussis sur le dernier commit. La V1.10 ne doit toutefois pas être déclarée entièrement terminée avant les tests interactifs HTML, l’installation Android API29 réelle, la vérification indépendante de la signature, et la livraison des fonctions AppForge V3 runtime. Le backend IA, la synchronisation Cloud réelle et les tests appareil restent des dépendances explicitement ouvertes.
+
+
+## 8. Dernière évolution du mode individuel
+
+- Commit : `a8eb2b1694a1975e65fb71ae0e940d17bde9b3ab`.
+- Écran Profil : ajout d'une carte explicite « Mode individuel » (local, Offline-First) et d'un avertissement indiquant que le contrôle de licence serveur et le Cloud V3 restent en attente du contrat Worker.
+- Cette modification d'interface n'est pas une validation runtime du Worker et ne modifie pas les données Room.
+- Prochaine preuve attendue : CI HTML + APK API29 Release sur ce commit, puis tests de non-régression et intégration du contrat Worker officiel.
